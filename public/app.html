@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101B2D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Night Falls">
+<meta name="description" content="Night Falls: a hidden-role party game for 5 to 16 players, played on your phones.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<title>Night Falls</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+body{display:flex;flex-direction:column;min-height:100%;user-select:none;-webkit-user-select:none;transition:background 1s}
+body.night{background:radial-gradient(120% 70% at 50% -10%,#14243D,#05090F 70%) fixed}
+body.morning{background:linear-gradient(180deg,#2A3D63 0%,#6B4A5E 60%,#B9744E 100%) fixed}
+.stars{position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 10% 20%,#fff8,transparent),radial-gradient(1px 1px at 30% 8%,#fff9,transparent),radial-gradient(1.5px 1.5px at 70% 18%,#fff7,transparent),radial-gradient(1px 1px at 88% 12%,#fffa,transparent),radial-gradient(1px 1px at 55% 30%,#fff6,transparent),radial-gradient(1.5px 1.5px at 18% 42%,#fff5,transparent),radial-gradient(1px 1px at 92% 38%,#fff7,transparent)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:rgba(8,15,26,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.logo{font:800 21px/1 "Barlow Condensed",sans-serif;letter-spacing:.05em;white-space:nowrap}.logo span{color:var(--gold)}
+#hroom{flex:1;font-size:13px;color:var(--dim);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clock{font:800 26px/1 "Barlow Condensed",sans-serif;color:var(--gold);min-width:2.6ch;text-align:right}
+#menuB{min-height:38px;width:38px;padding:0;border-radius:50%;font-size:20px;line-height:1}
+#tbar{position:sticky;top:0;height:3px;background:rgba(244,241,232,.08);z-index:4}#tbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#F0D58C);transition:width .25s linear}
+#main{flex:1;width:100%;max-width:620px;margin:0 auto;padding:18px 16px calc(110px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;position:relative}
+.k{font:800 12px/1.2 Manrope,sans-serif;color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:46px}h2{font-size:34px}h3{font-size:24px}
+.note{font-size:14px;color:var(--dim);margin:0}
+.box{padding:14px 16px;border-radius:18px;background:var(--glass);border:1px solid var(--line)}
+.center{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.row{display:flex;gap:10px;align-items:center}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.big{font-size:19px;padding:16px 20px;min-height:56px;width:100%}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(8,15,26,0),rgba(8,15,26,.92) 30%);display:flex;gap:8px;justify-content:center}
+.dock>*{max-width:600px}
+.dock button{flex:1}
+.hostbar{display:flex;gap:6px;width:100%;max-width:600px}
+.hostbar button{flex:1;font-size:13px;padding:10px 4px;min-height:44px}
+/* home */
+.hero{text-align:center;padding:4vh 0 1vh;display:flex;flex-direction:column;align-items:center;gap:12px}
+.hero .moon{width:92px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFF8E6,#D9D0B6 60%,#9C9580);box-shadow:0 0 70px 8px rgba(244,241,232,.2)}
+.hero h1{font-size:64px;letter-spacing:.02em}
+.crowd{display:flex;justify-content:center;margin:6px 0}
+.crowd .avw{width:58px;margin:0 -6px;animation:rise .6s ease both}
+.tile{display:flex;gap:14px;align-items:center;text-align:left;padding:16px;border-radius:20px;width:100%}
+.tile b{display:block;font:800 24px/1.1 "Barlow Condensed",sans-serif}
+.tile span{font-size:14px;font-weight:600;opacity:.85}
+.tile .ic{font-size:30px;width:44px;text-align:center;flex:none}
+/* profile */
+.avpick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.avpick button{padding:3px;border-radius:50%;aspect-ratio:1;min-height:0;background:none;border:3px solid transparent}
+.avpick button.on{border-color:var(--gold);box-shadow:0 0 0 4px rgba(215,179,90,.25)}
+.cols{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.cols button{width:38px;height:38px;min-height:0;padding:0;border-radius:50%;border:3px solid transparent}
+.cols button.on{border-color:var(--ink)}
+.prev{display:flex;align-items:center;gap:14px}.prev .avw{width:80px}.prev b{font:800 34px/1 "Barlow Condensed",sans-serif}
+label.f{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
+/* lobby */
+.invite{display:flex;gap:14px;align-items:center}
+.code{font:800 64px/1 "Barlow Condensed",sans-serif;letter-spacing:.1em}
+.qr{background:#F4F1E8;padding:10px;border-radius:14px;width:min(240px,60vw);aspect-ratio:1;margin:0 auto}
+.qr svg{width:100%;height:100%;display:block}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.plist .pc{padding:10px 6px;--s:56px}.plist .pc .nm{font-size:18px}
+.x{position:absolute;top:4px;right:4px;min-height:0;width:26px;height:26px;padding:0;border-radius:50%;font-size:14px;line-height:1}
+.chipr{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--glass)}
+.chipr.m{color:var(--red);border-color:rgba(200,70,60,.5)}
+.probs{padding:12px 14px;border-radius:16px;border:1px solid rgba(200,70,60,.5);background:rgba(200,70,60,.12);font-size:14px}
+.probs.ok{border-color:rgba(79,163,126,.5);background:rgba(79,163,126,.12)}
+.probs ul{margin:.3em 0 0;padding-left:1.1em}
+/* sheet (setup, menu, modal) */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(5,9,15,.7);display:flex;align-items:flex-end;justify-content:center}
+.sheet>.pane{width:100%;max-width:640px;max-height:92vh;display:flex;flex-direction:column;background:#0E1828;border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;animation:up .28s ease both;padding-bottom:env(safe-area-inset-bottom)}
+@keyframes up{0%{transform:translateY(40px)}100%{transform:none}}
+.sheet .top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 6px}
+.tabs{display:flex;gap:6px;padding:6px 12px;overflow-x:auto}
+.tabs button{flex:1;font-size:14px;padding:9px 8px;min-height:40px;white-space:nowrap}
+.tabs button.on{background:var(--glass2)}
+.pbody{flex:1;overflow:auto;padding:8px 16px 16px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.opt{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.opt>span{font-weight:800}
+.opt small{display:block;color:var(--dim);font-weight:500;font-size:13px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 30%;padding:10px 8px;font-size:14px;min-height:42px}
+.rrow{padding:12px;border-radius:16px;background:var(--glass);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.rrow.off{opacity:.55}
+.rrow .rh{display:flex;align-items:center;gap:10px}
+.rrow .rn{flex:1;font:800 24px/1 "Barlow Condensed",sans-serif}
+.rrow .tg{min-height:38px;padding:6px 12px;font-size:14px}
+.rrow p{margin:0;font-size:13px;color:var(--dim)}
+.rrow select,.rrow input,.rrow textarea{min-height:40px;padding:8px 10px;font-size:15px}
+.stp{display:flex;align-items:center;gap:6px}
+.stp button{width:40px;height:40px;min-height:0;padding:0;font-size:22px}
+.stp b{min-width:2ch;text-align:center;font:800 28px/1 "Barlow Condensed",sans-serif}
+.menu .pbody button{width:100%;text-align:left}
+/* game */
+.moon{width:74px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFF8E6,#D9D0B6 60%,#9C9580);box-shadow:0 0 60px 6px rgba(244,241,232,.2)}
+.sun{width:84px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#FFE3A1,#F2A65A);box-shadow:0 0 90px 24px rgba(242,166,90,.4)}
+.sleepers{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.sleepers .avw{width:42px}.sleepers .gone{opacity:.25;filter:grayscale(1)}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.pick{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 8px;min-height:0;border-radius:18px;position:relative}
+.pick .avw{width:62px}
+.pick b{font:800 20px/1 "Barlow Condensed",sans-serif}
+.pick small{font-size:12px;font-weight:700;opacity:.85;min-height:1em}
+.pick.sel{background:linear-gradient(180deg,#E6C774,#C9A145);color:#101B2D;border-color:#E6C774}
+.pick.sel.kill{background:linear-gradient(180deg,#D65A4F,#B23B32);color:var(--ink);border-color:#D65A4F}
+.pick .cnt{font-size:34px}
+.pick.hot{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.pick .chips{min-height:28px}.pick .chip{width:28px;height:28px}
+.card{border-radius:24px;border:1px dashed var(--line);min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:20px;background:var(--glass);touch-action:none;cursor:pointer}
+.card.open{border-style:solid;border-color:var(--gold);background:linear-gradient(160deg,rgba(215,179,90,.16),rgba(8,15,26,.4))}
+.card.open.mafia{border-color:var(--red);background:linear-gradient(160deg,rgba(200,70,60,.22),rgba(8,15,26,.4))}
+.card .r{font:800 58px/1 "Barlow Condensed",sans-serif}
+.card .fp{width:66px;height:66px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-weight:800;margin:0 auto 8px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(215,179,90,0),0 0 0 0 rgba(215,179,90,.4)}0%,100%{box-shadow:0 0 0 0 rgba(215,179,90,.45)}}
+.mates{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.mates div{display:flex;flex-direction:column;align-items:center;font-weight:700;font-size:13px}.mates .avw{width:44px}
+.spot{display:flex;gap:14px;align-items:center}
+.spot .pc{--s:96px;width:150px;flex:none}
+.spot .t{font:800 34px/1.05 "Barlow Condensed",sans-serif}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two button{min-height:120px;font-size:20px}
+.ghostbar{padding:10px 14px;border-radius:14px;background:rgba(163,170,184,.12);border:1px dashed var(--dim);font-size:14px;font-weight:700;text-align:center}
+.meter{height:16px;border-radius:8px;background:rgba(244,241,232,.1);overflow:hidden;position:relative}
+.meter i{position:absolute;inset:0 auto 0 0}
+.meter s{position:absolute;left:50%;top:-3px;bottom:-3px;width:3px;background:var(--gold)}
+.rules ul{margin:.3em 0 0;padding-left:1.1em}.rules li{margin:.25em 0}
+#toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--red);padding:10px 16px;border-radius:12px;font-weight:700;display:none;z-index:30;max-width:90vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#toast.ok{background:var(--green)}
+.howto ol{padding-left:1.2em;margin:.4em 0}.howto li{margin:.4em 0}
+@media (min-width:900px){ #main{max-width:760px} .picks{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))} }
+</style>
+</head>
+<body>
+<div class="stars" id="stars" hidden></div>
+<header><div class="logo">NIGHT <span>FALLS</span></div><div id="hroom"></div><div id="clock"></div><button id="menuB" aria-label="Menu">⋯</button></header>
+<div id="tbar"><i></i></div>
+<main id="main"></main>
+<div class="dock" id="dock" hidden></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+<script src="/qrcode.js"></script>
+<script src="/avatars.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const qs = new URLSearchParams(location.search);
+const store = qs.has('t') ? sessionStorage : localStorage;   // ?t=1 keeps each browser tab a separate player (for testing)
+const pathCode = ((location.pathname.match(/^\/j\/([A-Za-z0-9]{4,6})$/)||[])[1]||'').toUpperCase();
+const keepQ = qs.has('t') ? '?t=1' : '';
+let INFO = { unlock:false, bots:false, online:false };
+let prof = null; try{ prof = JSON.parse(store.getItem('nf_profile')||'null'); }catch(e){}
+if(!prof) prof = { name:'', avatar:Math.floor(Math.random()*Avatar.count), color:Math.floor(Math.random()*8) };
+let code=null, token=null, S=null, es=null, offset=0, view='home', joinMode='join', C=null, tab='roles', sendT=null, lastEnds=0, total=1, holding=false, lastSpoken='', lastBuzz='', sheetOpen=null;
+let voice = store.getItem('nf_voice') !== '0', installEvt = null;
+
+function toast(t, ok){ const el=$('toast'); el.textContent=t; el.className=ok?'ok':''; el.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.display='none',3400); }
+async function post(url, data){
+  try{
+    const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok && !j.problems && !j.quiet) toast(j.error||'Something went wrong');
+    return {ok:r.ok,status:r.status,...j};
+  }catch(e){ toast('No connection. Check your internet and try again.'); return {ok:false}; }
+}
+const act = (type, extra={}) => post('/api/act',{code,token,type,...extra});
+const hostAct = (type, extra={}) => post('/api/host',{code,token,type,...extra});
+let touched = false; addEventListener('pointerdown', ()=>touched=true, {once:true, capture:true});
+const buzz = (ms=60) => { try{ if(touched && navigator.vibrate) navigator.vibrate(ms); }catch(e){} };
+
+// ---------- shared bits ----------
+const avw = (p, opts={}, w='') => `<div class="avw" style="--ring:${Avatar.colors[(p&&p.color)|0]};${w}">${Avatar.svg(p?p.avatar:0,p?p.color:0,opts)}</div>`;
+const Pl = id => S.players.find(p=>p.id===id);
+function pc(p,{extra='',cls='',stamp=''}={}){
+  const dead = p.alive===false && S && S.phase!=='lobby';
+  return `<div class="pc ${dead?'dead':''} ${cls}">${avw(p,dead?{dead:true}:{})}<div class="nm">${esc(p.name)}</div>${extra}${stamp||(dead?'<div class="stamp">OUT</div>':'')}</div>`;
+}
+const VERB = { kill:'Choose who to eliminate', protect:'Choose who to protect', arrest:'Choose who to catch', investigate:'Choose who to check' };
+const revealTxt = l => l.shown ? `was ${l.shown}` : l.team ? `was ${l.team==='mafia'?'Mafia':'not Mafia'}` : '';
+function speak(t){ if(!voice || !S || !S.me || !S.me.isHost) return; try{ if(!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.rate=.92; u.pitch=.85; speechSynthesis.speak(u);}catch(e){} }
+function narrate(){
+  const key=[S.phase,S.day,S.step&&S.step.n,S.runoff,S.result&&S.result.outcome].join('|');
+  if(key===lastSpoken) return; lastSpoken=key;
+  const ph=S.phase; let t='';
+  if(ph==='rules') t='Welcome to Night Falls. Read the rules, then tap Got it.';
+  else if(ph==='reveal') t='Hold your screen to see your secret role.';
+  else if(ph==='night') t=(S.step.n===1?'Night falls. ':'')+`${S.step.name}, wake up. ${VERB[S.step.ability]}.`;
+  else if(ph==='morning') t='Good morning. '+S.morning.map(l=>l.t==='dead'?`${l.name} ${l.where||'is dead.'}`:l.t==='quiet'?'No one died tonight.':l.t==='arrest'?`Police arrested ${l.name}.`:'Police caught the wrong person.').join(' ');
+  else if(ph==='discussion') t='Discuss. Who do you trust?';
+  else if(ph==='decide') t='Skip this round, or vote someone out?';
+  else if(ph==='vote') t=S.runoff?'Vote again between the tied players.':'Vote now.';
+  else if(ph==='voteResult') t=S.result.outcome==='out'?`${S.result.name} is out.`:S.result.outcome==='tie'?'A tie. Vote again.':S.result.outcome==='hosttie'?'A tie. The host decides.':(S.result.text||'');
+  else if(ph==='end') t=S.winner==='town'?'The town wins.':'The Mafia win.';
+  if(t) speak(t);
+}
+
+// ---------- timer ----------
+function left(){ return S && S.ends ? Math.max(0,(S.ends-(Date.now()+offset))/1000) : null; }
+setInterval(()=>{ const s=left(); $('clock').textContent = S&&S.paused?'II':s==null?'':`${Math.floor(Math.ceil(s)/60)}:${String(Math.ceil(s)%60).padStart(2,'0')}`; $('tbar').firstElementChild.style.width = s==null?'0':`${Math.min(100,100*s/total)}%`; },250);
+
+// ---------- sheets ----------
+function closeSheet(){ $('sheet').innerHTML=''; sheetOpen=null; }
+function openMenu(){
+  sheetOpen='menu';
+  const inGame = !!S;
+  $('sheet').innerHTML=`<div class="sheet" data-bg="1"><div class="pane menu"><div class="top"><h3>Menu</h3><button data-close="1">Close</button></div><div class="pbody">
+    <button data-m="howto">📖 How to play</button>
+    ${inGame&&S.me&&S.me.isHost?`<button data-m="voice">${voice?'🔊 Narrator voice: on':'🔇 Narrator voice: off'}</button>`:''}
+    ${inGame?`<button data-m="share">🔗 Share invite link</button>`:''}
+    ${installEvt?`<button data-m="install">📲 Install the app</button>`:''}
+    ${inGame?`<button data-m="leave" class="red">Leave this game</button>`:''}
+    <p class="note" style="margin-top:8px">Night Falls by CrackIt · ${INFO.online?'online':'local'} version</p></div></div></div>`;
+}
+function modal(title, items, btn='OK'){
+  sheetOpen='modal';
+  $('sheet').innerHTML=`<div class="sheet" data-bg="1"><div class="pane"><div class="pbody" style="padding:20px"><h2 class="red-t">${esc(title)}</h2><ul style="font-size:16px">${items.map(x=>`<li style="margin:.4em 0">${esc(x)}</li>`).join('')}</ul><button class="gold big" data-close="1">${esc(btn)}</button></div></div></div>`;
+}
+function confirmBox(title, text, yes, cb){
+  sheetOpen='confirm'; confirmBox.cb=cb;
+  $('sheet').innerHTML=`<div class="sheet" data-bg="1"><div class="pane"><div class="pbody" style="padding:20px"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="two" style="grid-template-columns:1fr 1fr"><button data-close="1" style="min-height:54px">Cancel</button><button class="red" data-yes="1" style="min-height:54px">${esc(yes)}</button></div></div></div></div>`;
+}
+// On the host PC the page may be "localhost", which other phones can't open: use the Wi-Fi address instead.
+const shareBase = () => (!INFO.online && /^(localhost|127\.|\[::1\])/.test(location.hostname) && INFO.tv) ? 'http://'+INFO.tv : location.origin;
+async function share(){
+  const url = `${shareBase()}/j/${code}`;
+  const text = `Join my Night Falls game. Room code ${code}`;
+  try{ if(navigator.share){ await navigator.share({title:'Night Falls',text,url}); return; } }catch(e){ if(e && e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(url); toast('Invite link copied', true); }catch(e){ prompt('Copy this invite link', url); }
+}
+
+// ---------- setup sheet (host) ----------
+const seg = (k, opts) => `<div class="seg">${opts.map(([v,l])=>`<button data-k="${k}" data-v='${JSON.stringify(v)}' class="${C[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
+const opt = (label, help, ctl) => `<div class="opt"><span>${label}${help?`<small>${help}</small>`:''}</span>${ctl}</div>`;
+const yn = k => seg(k,[[true,'Yes'],[false,'No']]);
+const num = (k, lo, hi, step=1) => `<input type="number" inputmode="numeric" data-k="${k}" data-num="1" min="${lo}" max="${hi}" step="${step}" value="${C[k]}">`;
+const ABIL = { none:'No night power', protect:'Protects one player', arrest:'Arrests if Mafia', investigate:'Secretly checks one player', kill:'Chooses who to eliminate' };
+function openSetup(){ sheetOpen='setup'; C=clone(S.fullCfg); $('sheet').innerHTML=`<div class="sheet"><div class="pane"><div class="top"><h3>Game setup</h3><button class="gold" data-close="1">Done</button></div>
+  <div class="tabs"><button data-tab="roles">Roles</button><button data-tab="rules">Rules</button><button data-tab="timing">Timing</button><button data-tab="room">Room</button></div>
+  <div id="sum" style="padding:4px 16px"></div><div class="pbody" id="panel"></div></div></div>`;
+  const pnl=$('panel'); ['click','input','change'].forEach(ev=>pnl.addEventListener(ev,onPanel));
+  renderPanel(); setupSummary(); }
+function setupSummary(){ const el=$('sum'); if(!el||!S||!S.totals) return; const t=S.totals; el.innerHTML=`<div class="wrap"><span class="chipr">${t.players} players</span><span class="chipr" style="color:${t.total===t.players?'var(--green)':'var(--red)'}">${t.total} roles</span><span class="chipr m">${t.mafia} Mafia</span></div>`; const ca=$('civauto'); if(ca) ca.textContent=t.civ; }
+function renderPanel(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  let h='';
+  if(tab==='roles'){
+    h=C.roles.map((r,i)=>{
+      const civAuto = r.key==='civilian' && C.fillCivilians;
+      return `<div class="rrow ${r.on?'':'off'}">
+        <div class="rh"><button class="tg ${r.on?'on':''}" data-role="${i}" data-f="on">${r.on?'On':'Off'}</button>
+          ${r.custom?`<input data-role="${i}" data-f="name" maxlength="20" placeholder="Role name" value="${esc(r.name)}" style="flex:1">`:`<div class="rn">${esc(r.name)}</div>`}
+          <div class="stp">${civAuto?`<span class="dim" style="font-weight:700;font-size:13px">Auto <b id="civauto">${S.totals.civ}</b></span>`:`<button data-role="${i}" data-f="count" data-d="-1" aria-label="Fewer">−</button><b>${r.count}</b><button data-role="${i}" data-f="count" data-d="1" aria-label="More">+</button>`}</div></div>
+        ${r.custom?`<div class="row"><select data-role="${i}" data-f="team"><option value="town" ${r.team==='town'?'selected':''}>Town team</option><option value="mafia" ${r.team==='mafia'?'selected':''}>Mafia team</option></select>
+          <select data-role="${i}" data-f="ability">${['none','protect','arrest','investigate'].map(a=>`<option value="${a}" ${r.ability===a?'selected':''}>${ABIL[a]}</option>`).join('')}</select></div>
+          <textarea data-role="${i}" data-f="desc" maxlength="160" placeholder="What this role does (shown on their phone)">${esc(r.desc)}</textarea>
+          <button data-role="${i}" data-f="del" style="min-height:38px;font-size:14px">Delete this role</button>`
+        :`<div class="wrap" style="align-items:center"><span class="roleb ${r.team}">${r.team==='mafia'?'Mafia team':'Town team'}</span><span class="dim" style="font-size:13px">${ABIL[r.ability]}</span></div><p>${esc(r.desc)}</p>`}
+      </div>`;
+    }).join('') + `<div class="wrap"><button data-x="addRole" style="flex:1">+ Custom role</button><button data-x="balance" style="flex:1">Balance Mafia</button></div>`
+      + opt('Unused player slots become Civilians','When on, Civilians fill every seat the other roles leave.', yn('fillCivilians'));
+  } else if(tab==='rules'){
+    h= opt('Mafia win when','', seg('winMafia',[['parity','They equal or outnumber the town'],['all','Everyone else is out']]))
+     + opt('Town wins when','Town always wins if every Mafia member is out.', seg('winTown',[['allMafia','All Mafia are out'],['surviveDays','…or survive '+C.surviveDays+' days']]))
+     + (C.winTown==='surviveDays'?opt('Days to survive','',num('surviveDays',1,15)):'')
+     + opt('How the Mafia pick a target','', seg('mafiaPick',[['shared','One shared choice'],['votes','Each votes, most wins']]))
+     + opt('When someone is out, show','', seg('reveal',[['role','Their role'],['team','Team only'],['none','Nothing']]))
+     + opt('Players who are out can talk','', yn('deadTalk'))
+     + opt('Players can skip a vote','Adds a “skip the round” choice and a Skip button.', yn('allowSkip'))
+     + opt('When a vote is tied','', seg('tie',[['none','Nobody out'],['revote','Revote'],['host','Host decides']]))
+     + opt('Voting is','Visible shows each voter’s face on their pick, live.', seg('secretVote',[[false,'Visible'],[true,'Secret']]))
+     + opt('Special roles use their power','', seg('abilityUse',[['every','Every night'],['once','Once per game']]));
+  } else if(tab==='timing'){
+    h= opt('Night action time','Seconds for each role.', num('nightSecs',10,120,5))
+     + opt('Discussion time','Seconds.', num('discussionSecs',30,900,15))
+     + opt('Voting time','Seconds.', num('voteSecs',15,300,5))
+     + opt('Phases end','', seg('endEarly',[[true,'When everyone is ready'],[false,'Only on the timer']]))
+     + opt('Host can pause or skip','', yn('hostControls'))
+     + (S.bots?opt('Fast test timers','Short timers for trying the game alone.', yn('fast')):'');
+  } else {
+    h= opt('Room name','', `<input data-k="name" maxlength="30" value="${esc(C.name)}">`)
+     + opt('Minimum players','', num('minPlayers',3,20)) + opt('Maximum players','', num('maxPlayers',3,20))
+     + opt('After the game starts','Late joiners come in as Civilians.', seg('lateJoin',[[true,'Let players join'],[false,'Lock the room']]))
+     + opt('Rules screen before roles','', yn('rulesScreen'));
+  }
+  $('panel').innerHTML=h;
+}
+function sendCfg(now){ clearTimeout(sendT); sendT=setTimeout(async()=>{ sendT=null; const r=await hostAct('config',{cfg:C}); if(!r.ok && S && S.fullCfg){ C=clone(S.fullCfg); if(sheetOpen==='setup') renderPanel(); } }, now?0:400); }
+function onPanel(e){
+  const t=e.target;
+  if(e.type==='click' && t.tagName==='BUTTON' && (t.dataset.k || t.dataset.role!==undefined)) e.stopPropagation();   // handled here; the panel redraws, so don't let the page handler see it
+  if(t.dataset.k && e.type==='click' && t.tagName==='BUTTON'){ C[t.dataset.k]=JSON.parse(t.dataset.v); renderPanel(); sendCfg(true); return; }
+  if(t.dataset.k && e.type!=='click' && t.tagName==='INPUT'){ C[t.dataset.k] = t.dataset.num ? Number(t.value) : t.value; sendCfg(e.type==='change'); return; }
+  const ri=t.dataset.role; if(ri===undefined) return;
+  const role=C.roles[ri], f=t.dataset.f;
+  if(e.type==='click' && t.tagName==='BUTTON'){
+    if(f==='on') role.on=!role.on;
+    else if(f==='count') role.count=Math.max(0,Math.min(20,role.count+Number(t.dataset.d)));
+    else if(f==='del') C.roles.splice(ri,1);
+    renderPanel(); sendCfg(true);
+  } else if(e.type!=='click' && ['name','desc','team','ability'].includes(f)){
+    role[f]=t.value; if(t.tagName==='SELECT'){ renderPanel(); sendCfg(true); } else sendCfg(e.type==='change');
+  }
+}
+
+// ---------- screens before joining ----------
+function home(){
+  view='home'; S=null; document.body.className=''; $('stars').hidden=true; $('hroom').textContent=''; $('dock').hidden=true; $('main').style.paddingBottom=''; $('clock').textContent='';
+  let last=null; try{ last=JSON.parse(store.getItem('nf_last')||'null'); }catch(e){}
+  const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent) && !window.navigator.standalone;
+  $('main').innerHTML=`<div class="hero"><div class="moon"></div><div class="k">A CrackIt party game</div><h1>Night Falls</h1>
+    <p class="note" style="font-size:16px;max-width:32ch">Secret roles. One town. Find the Mafia before they find you. 5 to 16 players, each on their own phone.</p>
+    <div class="crowd">${[0,5,9,14,3,11].map((a,i)=>`<div class="avw" style="--ring:${Avatar.colors[i]};animation-delay:${i*60}ms">${Avatar.svg(a,i)}</div>`).join('')}</div></div>
+    ${last&&last.code?`<button class="tile glass" data-go="rejoin"><span class="ic">↩</span><div><b>Back to game ${esc(last.code)}</b><span>You were playing in this room</span></div></button>`:''}
+    <button class="tile gold" data-go="create"><span class="ic">✦</span><div><b>Create a game</b><span>You host. Set the roles, share the code.</span></div></button>
+    <button class="tile glass" data-go="join"><span class="ic">➜</span><div><b>Join a game</b><span>Got a room code? Jump in.</span></div></button>
+    <button class="tile glass" data-go="howto"><span class="ic">?</span><div><b>How to play</b><span>The rules in two minutes</span></div></button>
+    ${installEvt?`<button class="tile glass" data-m="install"><span class="ic">📲</span><div><b>Install the app</b><span>Play from your home screen</span></div></button>`:iOS&&!navigator.standalone?`<p class="note" style="text-align:center">Tip: tap Share, then “Add to Home Screen” to keep Night Falls as an app.</p>`:''}`;
+}
+function howto(){
+  view='howto';
+  $('main').innerHTML=`<button data-go="home" style="align-self:flex-start">← Back</button><div class="howto"><div class="k">How to play</div><h2>Night Falls in two minutes</h2>
+    <div class="box"><ol>
+      <li><b>One person creates the game</b> and shares the room code or link. Everyone else taps Join and picks a character.</li>
+      <li><b>Everyone gets a secret role</b> on their own phone. Hold your screen to peek. Never show it.</li>
+      <li><b>Night.</b> Special roles act in turn on their phones. Everyone else taps a suspect too, so no screen gives anyone away.</li>
+      <li><b>Morning.</b> The phones show who was eliminated and a short night report. It never says who did what.</li>
+      <li><b>Day.</b> Talk it out. Then choose: skip the round, or vote someone out. Most votes leaves town.</li>
+      <li>Repeat until the <b class="gold-t">town</b> catches every Mafia member, or the <b class="red-t">Mafia</b> take over.</li>
+    </ol></div>
+    <div class="box rules"><h3>The usual roles</h3><ul>
+      <li><b class="red-t">Mafia</b>: each night, choose someone to eliminate. Blend in by day.</li>
+      <li><b class="gold-t">Civilian</b>: no night power. Your vote is your weapon.</li>
+      <li><b class="gold-t">Police</b>: catch one player a night. Mafia are arrested; anyone else means “Police caught the wrong person”.</li>
+      <li><b class="gold-t">Doctor</b>: protect one player a night. Not the same person twice in a row.</li>
+      <li><b class="gold-t">Detective</b>: secretly check one player a night. Only you learn the answer.</li>
+    </ul><p class="note">The host can change roles, add their own, and change the rules before the game starts.</p></div>
+    <div class="box"><h3>Tips</h3><ul class="rules"><li>Sit together and talk out loud, or play on a video call.</li><li>Keep your screen to yourself during the night.</li><li>Out of the game? Stay quiet unless the host allows ghosts to talk.</li></ul></div></div>
+    <button class="gold big" data-go="create">Create a game</button>`;
+}
+async function profileForm(mode){
+  view='profile'; joinMode=mode; $('dock').hidden=true;
+  const needUnlock = mode==='create' && INFO.unlock && !store.getItem('nf_unlock');
+  $('main').innerHTML=`<button data-go="home" style="align-self:flex-start">← Back</button>
+    <div class="k">${mode==='create'?'Create a game':'Join a game'}</div><h2>${mode==='create'?'Who’s hosting?':'Who are you?'}</h2>
+    ${mode==='join'?`<label class="f">Room code<input id="cIn" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="e.g. QJUF" value="${esc(pathCode||'')}" style="text-transform:uppercase;font:800 26px 'Barlow Condensed',sans-serif;letter-spacing:.12em"></label>`:''}
+    ${needUnlock?`<label class="f">Unlock code<input id="uIn" maxlength="40" autocomplete="off" placeholder="From your purchase receipt" style="text-transform:uppercase"><span class="note">Only the host needs this, once per device. Friends join free.</span></label>`:''}
+    <div class="prev" id="prev"></div>
+    <label class="f">Your name<input id="nIn" maxlength="14" autocomplete="nickname" placeholder="Your name" value="${esc(prof.name)}"></label>
+    <div class="k">Pick your character</div><div class="avpick" id="avpick"></div>
+    <div class="cols" id="cols"></div>`;
+  drawPicker();
+  $('dock').hidden=false; $('dock').innerHTML=`<button class="gold big" id="goB">${mode==='create'?'Create room':'Join'}</button>`;
+  $('main').style.paddingBottom = `${$('dock').offsetHeight+28}px`;
+  $('nIn').oninput=()=>{ prof.name=$('nIn').value; drawPrev(); };
+  if(mode==='join' && !pathCode) setTimeout(()=>$('cIn').focus(),50);
+}
+function drawPrev(){ const el=$('prev'); if(el) el.innerHTML=`${avw(prof)}<b>${esc(prof.name||'You')}</b>`; }
+function drawPicker(){
+  $('avpick').innerHTML=Array.from({length:Avatar.count},(_,i)=>`<button data-av="${i}" class="${i===prof.avatar?'on':''}" aria-label="Character ${i+1}">${Avatar.svg(i,prof.color)}</button>`).join('');
+  $('cols').innerHTML=Avatar.colors.map((c,i)=>`<button data-col="${i}" class="${i===prof.color?'on':''}" style="background:${c}" aria-label="Colour ${i+1}"></button>`).join('');
+  drawPrev();
+}
+async function submitProfile(){
+  const name=($('nIn').value||'').trim();
+  if(!name){ toast('Type your name'); $('nIn').focus(); return; }
+  prof.name=name; store.setItem('nf_profile',JSON.stringify(prof));
+  const b=$('goB'); b.disabled=true;
+  try{
+    if(joinMode==='create'){
+      const uIn=$('uIn'); const unlock = uIn ? uIn.value.trim() : (store.getItem('nf_unlock')||'');
+      if(uIn && !unlock){ toast('Type the unlock code from your receipt'); return; }
+      const r=await post('/api/room',{mode:'phone',name,avatar:prof.avatar,color:prof.color,unlock});
+      if(r.needUnlock){ store.removeItem('nf_unlock'); profileForm('create'); return; }
+      if(!r.ok) return;
+      if(unlock) store.setItem('nf_unlock',unlock);
+      enter(r.code,r.token);
+    } else {
+      const c=(($('cIn')&&$('cIn').value)||pathCode||'').trim().toUpperCase();
+      if(!/^[A-Z0-9]{4,6}$/.test(c)){ toast('Type the room code (4 to 6 letters)'); return; }
+      const r=await post('/api/join',{code:c,name,avatar:prof.avatar,color:prof.color});
+      if(!r.ok) return;
+      enter(c,r.token);
+    }
+  } finally { if(b) b.disabled=false; }
+}
+function enter(c,t){
+  code=c; token=t; store.setItem('nf_'+c,t); store.setItem('nf_last',JSON.stringify({code:c}));
+  if(location.pathname!=='/j/'+c) history.replaceState(null,'','/j/'+c+keepQ);
+  connect();
+}
+function leaveLocal(msg){
+  if(es) es.close(); es=null;
+  if(code){ store.removeItem('nf_'+code); } store.removeItem('nf_last');
+  code=null; token=null; S=null; closeSheet();
+  history.replaceState(null,'','/app'+keepQ);
+  home(); if(msg) toast(msg);
+}
+
+// ---------- role card ----------
+function roleCard(me, label='HOLD TO SEE YOUR ROLE'){
+  if(!me.role) return '';
+  return `<div class="card ${me.role.team==='mafia'?'mafia':''}" id="card"><div id="cardhint"><div class="fp">HOLD</div><div class="k">${label}</div></div>
+  <div id="cardin" hidden><div class="k">You are</div><div class="r ${me.role.team==='mafia'?'red-t':'gold-t'}">${esc(me.role.name)}</div><p class="note">${esc(me.role.desc||'')}</p>
+  ${me.team&&me.team.length?`<div class="k red-t">Your Mafia team</div><div class="mates">${me.team.map(t=>`<div>${avw(t,t.alive?{}:{dead:true})}${esc(t.name)}</div>`).join('')}</div>`:''}
+  ${S.cfg.abilityUse==='once'&&me.role.ability!=='none'&&me.role.ability!=='kill'?`<p class="note">${me.used?'Your power is used up.':'You can use your power once.'}</p>`:''}</div></div>`;
+}
+function showCard(v){ holding=v; const c=$('card'); if(!c) return; c.classList.toggle('open',v); $('cardin').hidden=!v; $('cardhint').hidden=v; }
+function bindCard(){ const c=$('card'); if(!c) return; c.onpointerdown=e=>{ e.preventDefault(); showCard(true); }; c.onpointerleave=()=>showCard(false); c.oncontextmenu=e=>e.preventDefault(); if(holding) showCard(true); }
+for(const ev of ['pointerup','pointercancel']) document.addEventListener(ev,()=>showCard(false));
+const privLog = me => me.log && me.log.length ? `<div class="box"><div class="k">Your secret results</div>${me.log.map(l=>`<div>Night ${l.night}: ${esc(l.name)} ${l.kind==='arrest'?(l.mafia?'<b class="red-t">was Mafia (arrested)</b>':'was not Mafia'):(l.mafia?'<b class="red-t">is Mafia</b>':'is not Mafia')}</div>`).join('')}</div>` : '';
+const rolesChips = c => `<div class="wrap">${c.roles.filter(r=>r.count>0).map(r=>`<span class="chipr ${r.team==='mafia'?'m':''}">${r.count} × ${esc(r.name)}</span>`).join('')}</div>`;
+function rulesBox(c){
+  return `<div class="box rules"><h3>Roles in play</h3><ul>${c.roles.map(r=>`<li><b class="${r.team==='mafia'?'red-t':'gold-t'}">${r.count} × ${esc(r.name)}</b>: ${esc(r.desc)}</li>`).join('')}</ul></div>
+    <div class="box rules"><h3>How to win</h3><ul><li><b class="gold-t">Town</b> wins when every Mafia member is out${c.winTown==='surviveDays'?`, or after surviving ${c.surviveDays} days`:''}.</li><li><b class="red-t">Mafia</b> win when ${c.winMafia==='parity'?'they equal or outnumber the town':'everyone else is out'}.</li></ul></div>
+    <div class="box rules"><h3>Each round</h3><ul><li>Night: roles act secretly.${c.mafiaPick==='shared'?' The Mafia make one shared choice.':' Each Mafia votes; most votes wins.'}</li><li>Morning: only the eliminated are named.</li><li>Day: talk${c.allowSkip?', then skip or vote someone out':', then vote someone out'}.</li><li>Votes are ${c.secretVote?'secret':'visible: your face shows on your pick'}. A tie means ${c.tie==='none'?'nobody leaves':c.tie==='revote'?'a revote':'the host decides'}.</li><li>${c.deadTalk?'Players who are out may keep talking.':'Players who are out stay silent.'}${c.abilityUse==='once'?' Special powers work once per game.':''}</li></ul></div>`;
+}
+
+// ---------- game render ----------
+function render(){
+  if(!S || !S.me) return;
+  const me=S.me, ph=S.phase, c=S.cfg, alive=S.players.filter(p=>p.alive);
+  if(S.ends!==lastEnds){ lastEnds=S.ends; total=Math.max(1,(S.ends-S.now)/1000); }
+  document.body.className = ph==='night'?'night':ph==='morning'?'morning':'';
+  $('stars').hidden = ph!=='night';
+  $('hroom').innerHTML = `${esc(c.name)} · <b class="gold-t">${esc(S.code)}</b>${S.day?` · Day ${S.day}`:''}`;
+  const ghost = !me.alive && ph!=='lobby' && ph!=='end';
+  const readyN = (n,of,word) => `<p class="note" style="text-align:center"><b class="gold-t">${n}</b> of ${of} ${word}</p>`;
+  let h = ghost ? `<div class="ghostbar">👻 You’re out. ${c.deadTalk?'You may talk, but don’t reveal your role.':'Watch quietly: no talking, no hints.'} You were <b>${esc(me.role?me.role.name:'')}</b>.</div>` : '';
+  let dock = '';
+
+  if(ph==='lobby'){
+    const t=S.totals, host=S.players.find(p=>p.isHost);
+    h+=`<div class="box"><div class="k">Invite friends</div><div class="invite"><div style="flex:1"><div class="code">${esc(S.code)}</div><div class="note">Room code · or share the link</div></div></div>
+      <div class="two" style="margin-top:10px"><button data-l="share" style="min-height:50px">🔗 Share invite</button><button data-l="qr" style="min-height:50px">${qrShown?'▦ Hide QR':'▦ Show QR'}</button></div><div id="qrbox"></div></div>
+      <div class="row" style="justify-content:space-between"><div class="k">Players (${S.players.length})</div>${me.isHost&&S.bots?`<div class="row"><button data-h="addBots" data-n="1" style="min-height:36px;padding:6px 10px;font-size:13px">+ Bot</button><button data-h="addBots" data-n="4" style="min-height:36px;padding:6px 10px;font-size:13px">+ 4 bots</button></div>`:''}</div>
+      <div class="plist">${S.players.map(p=>`<div class="pc">${avw(p)}<div class="nm">${esc(p.name)}</div><span class="tag">${p.id===me.id?'you':p.isHost?'host':p.bot?'bot':p.online?'ready':'offline'}</span>${me.isHost&&!p.isHost?`<button class="x" data-kick="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button>`:''}</div>`).join('')}</div>
+      <div class="box"><div class="k" style="margin-bottom:8px">Roles this game</div>${rolesChips(c)}</div>`;
+    if(me.isHost){
+      h+= S.problems.length ? `<div class="probs"><b>Before you can start:</b><ul>${S.problems.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>` : `<div class="probs ok"><b class="green-t">Ready to start.</b> ${t.players} players, ${t.total} roles.</div>`;
+      dock=`<button data-l="setup" style="flex:.8">⚙ Setup</button><button class="gold big" data-h="start" style="flex:1.4">Start game</button>`;
+    } else h+=`<p class="note" style="text-align:center">Waiting for <b>${esc(host?host.name:'the host')}</b> to start. ${t.players} joined so far.</p>`;
+  }
+  else if(ph==='rules'){
+    h+=`<div class="k">${esc(c.name)} · before we start</div><h2>The rules</h2>${rulesBox(c)}${readyN(S.players.filter(p=>p.ready).length,S.players.length,'tapped Got it')}`;
+    dock=`<button class="gold big" data-a="ready" ${me.readyMe?'disabled':''}>${me.readyMe?'✓ Waiting for others':'Got it'}</button>`;
+  }
+  else if(ph==='reveal'){
+    h+=`<div class="k">Your secret role</div><h2>Hold to peek</h2>${roleCard(me)}<p class="note" style="text-align:center">Keep your screen to yourself. Let go to hide it.</p>${readyN(S.players.filter(p=>p.seen).length,S.players.length,'memorised')}`;
+    dock=`<button class="gold big" data-a="seen" ${me.seen?'disabled':''}>${me.seen?'✓ Memorised. Wait for night.':'I’ve memorised it'}</button>`;
+  }
+  else if(ph==='night'){
+    const ab=S.step.ability;
+    h+=`<div class="center"><div class="moon"></div><div class="k">Night ${S.day} · step ${S.step.n} of ${S.step.of}</div></div>`;
+    if(ghost){
+      h+=`<h2 style="text-align:center">${esc(S.step.name)}, wake up.</h2><p class="note" style="text-align:center">${VERB[ab]}.</p>`;
+    } else if(me.actor){
+      const kill=ab==='kill', mates=(me.team||[]).map(t=>t.id);
+      const opts=alive.filter(p=>p.id!==me.id || ab==='protect');
+      const by=id=>(me.matePicks||[]).filter(x=>x.target===id).map(x=>x.name);
+      h+=`<h2 class="${kill?'red-t':'gold-t'}" style="text-align:center">${esc(S.step.name)}: ${VERB[ab].toLowerCase()}</h2>
+        ${kill&&c.mafiaPick==='shared'?`<p class="note" style="text-align:center">One shared choice. ${me.sharedBy?`Target set by <b>${esc(me.sharedBy)}</b>. Any of you can change it.`:'Any Mafia member can set it.'}</p>`:''}
+        ${kill&&c.mafiaPick==='votes'?`<p class="note" style="text-align:center">Each of you votes. Most votes wins; a split means nobody is attacked.</p>`:''}
+        <div class="picks">${opts.map(p=>{ const bad=(kill&&mates.includes(p.id))||(ab==='protect'&&me.blocked===p.id); const who=by(p.id);
+          return `<button class="pick ${me.myPick===p.id?'sel':''} ${kill?'kill':''}" data-t="${esc(p.id)}" ${bad?'disabled':''}>${avw(p)}<b>${esc(p.name)}${p.id===me.id?' (you)':''}</b><small>${bad?(kill?'your team':'saved last night'):who.length?'picked by '+who.map(esc).join(', '):''}</small></button>`; }).join('')}</div>
+        <p class="note" style="text-align:center">You can change your pick until the timer ends.</p>`;
+    } else {
+      h+=`<h2 style="text-align:center">The town sleeps</h2><p class="note" style="text-align:center">${me.myStepLater?'Your turn is coming. Meanwhile, tap':'Tap'} who you suspect. Everyone taps, so no screen gives anyone away.</p>
+        <div class="picks">${alive.filter(p=>p.id!==me.id).map(p=>`<button class="pick ${me.myPick===p.id?'sel':''}" data-t="${esc(p.id)}">${avw(p,{sleep:true})}<b>${esc(p.name)}</b><small>suspect</small></button>`).join('')}</div>`;
+    }
+    h+=`<div class="sleepers">${S.players.map(p=>`<div class="${p.alive?'':'gone'}">${avw(p,{sleep:p.alive,dead:!p.alive})}</div>`).join('')}</div>${c.endEarly?readyN(alive.filter(p=>p.ready).length,alive.length,'phones done'):''}`;
+  }
+  else if(ph==='morning'){
+    const out=S.morning.filter(l=>l.t==='dead'||l.t==='arrest');
+    h+=`<div class="center"><div class="sun"></div><div class="k">Morning · Day ${S.day}</div></div>`;
+    if(!out.length) h+=`<h2 style="text-align:center">No one died tonight.</h2>`;
+    h+=out.map(l=>{ const p=Pl(l.id); return `<div class="spot">${pc(p,{stamp:`<div class="stamp">${l.t==='arrest'?'ARRESTED':'ELIMINATED'}</div>`})}<div><div class="t">${esc(l.name)}</div><p style="margin:.3em 0">${l.t==='arrest'?'was arrested by the Police.':esc(l.where||'is dead.')}</p>${l.t==='arrest'?'<b class="red-t">Mafia</b>':revealTxt(l)?`<b class="${l.team==='mafia'?'red-t':'gold-t'}">${esc(revealTxt(l))}</b>`:'<span class="note">Their role stays secret.</span>'}</div></div>`; }).join('');
+    if(S.morning.some(l=>l.t==='wrong')) h+=`<div class="box gold-t" style="text-align:center;font-weight:800">Police caught the wrong person</div>`;
+    if(S.report.length) h+=`<div class="box"><div class="k">Night report</div>${S.report.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`;
+    h+=privLog(me);
+  }
+  else if(ph==='discussion'){
+    h+=`<div class="k">Day ${S.day} · discussion</div><h2>Who do you trust?</h2>
+      <div class="plist">${S.players.map(p=>pc(p,{extra:p.alive?`<span class="tag ${p.ready?'ok':''}">${p.ready?'✓ ready':'talking'}</span>`:''})).join('')}</div>
+      ${me.alive?roleCard(me,'HOLD TO CHECK YOUR ROLE'):''}${privLog(me)}`;
+    if(me.alive) dock=`<button class="gold big" data-a="ready" ${me.readyMe?'disabled':''}>${me.readyMe?'✓ Ready. Waiting for others':'I’m ready to vote'}</button>`;
+  }
+  else if(ph==='decide'){
+    h+=`<div class="k">Day ${S.day}</div><h2>Skip the round, or vote someone out?</h2><p class="note">More than half must choose “Vote out”. No answer counts as Skip.</p>`;
+    if(!ghost) h+=`<div class="two"><button data-d="skip" class="${me.choice==='skip'?'on':''}">Skip round</button><button data-d="vote" class="red ${me.choice==='vote'?'on':''}">Vote someone out</button></div>`;
+    h+=readyN(alive.filter(p=>p.ready).length,alive.length,'answered');
+  }
+  else if(ph==='decideResult'){
+    const r=S.result, w=Math.round(100*r.yes/Math.max(1,r.total));
+    h+=`<div class="k">The town has decided</div><h2>${r.yes} of ${r.total} chose Vote out</h2><div class="meter"><i style="width:${w}%;background:${r.pass?'var(--red)':'var(--dim)'}"></i><s></s></div>
+      <h3 class="${r.pass?'red-t':'dim'}">${r.pass?'Voting begins.':'Round skipped. Night falls again.'}</h3>`;
+  }
+  else if(ph==='vote'){
+    const vm=S.voteMap, cands=S.players.filter(p=>S.cands.includes(p.id));
+    const chips=id=> vm ? Object.entries(vm).filter(([,t])=>t===id).map(([v])=>{ const q=Pl(v); return q?`<span class="chip" title="${esc(q.name)}">${Avatar.svg(q.avatar,q.color)}</span>`:''; }).join('') : '';
+    const cnt=id=> vm ? Object.values(vm).filter(t=>t===id).length : null;
+    h+=`<div class="k">${S.runoff?'Run-off vote':'Vote someone out'} · ${c.secretVote?'secret':'visible'}</div><h2>Who leaves town?</h2>
+      <div class="picks">${cands.map(p=>{ const mine=p.id===me.id; const n=cnt(p.id);
+        return `<button class="pick ${me.vote===p.id?'sel kill':''} ${vm&&n?'hot':''}" data-vote="${esc(p.id)}" ${mine||ghost?'disabled':''}>${avw(p)}<b>${esc(p.name)}${mine?' (you)':''}</b>${vm?`<div class="cnt">${n}</div><div class="chips">${chips(p.id)}</div>`:`<small>${p.ready?'✓ voted':''}</small>`}</button>`; }).join('')}</div>
+      ${c.allowSkip?`<button data-vote="skip" class="${me.vote==='skip'?'on':''}" ${ghost?'disabled':''}>Skip: vote for no one${vm?` · ${cnt('skip')}`:''}</button>`:''}
+      ${!ghost?`<p class="note" style="text-align:center">${me.vote?`Your vote: <b>${esc(me.vote==='skip'?'Skip':(Pl(me.vote)||{}).name)}</b>. You can change it until the timer ends.`:'Tap one player. You can’t vote for yourself.'}</p>`:''}
+      ${readyN(alive.filter(p=>p.ready).length,alive.length,'voted')}`;
+    buzzOnce('vote'+S.day+S.runoff);
+  }
+  else if(ph==='voteResult'){
+    const r=S.result;
+    const chips=id=> r.votes ? Object.entries(r.votes).filter(([,t])=>t===id).map(([v])=>{ const q=Pl(v); return q?`<span class="chip">${Avatar.svg(q.avatar,q.color)}</span>`:''; }).join('') : '';
+    h+=`<div class="k">${r.hostPick?'The host decided':r.runoff?'Run-off result':'The votes are in'}</div>`;
+    if(r.outcome==='out'){ const p=Pl(r.id);
+      h+=`<div class="spot">${pc(p,{stamp:'<div class="stamp">VOTED OUT</div>'})}<div><div class="t">${esc(r.name)} is out.</div>${r.shown||r.team?`<b class="${r.team==='mafia'?'red-t':'gold-t'}">${esc(r.name)} ${esc(revealTxt(r))}.</b>`:'<span class="note">Their role stays secret.</span>'}</div></div>`;
+    } else h+=`<h2>${esc(r.outcome==='tie'?'A tie! Vote again between them.':r.outcome==='hosttie'?'A tie! The host decides.':r.text)}</h2>`;
+    h+=`<div class="box">${r.counts.map(x=>`<div class="row" style="margin:6px 0">${avw(Pl(x.id),{},'width:34px')}<span style="flex:1;font-weight:700">${esc(x.name)}</span><span class="chips" style="min-height:0">${chips(x.id)}</span><b class="gold-t" style="font-size:22px;min-width:1.5ch;text-align:right">${x.n}</b></div>`).join('')}</div>`;
+  }
+  else if(ph==='hostTie'){
+    h+=`<div class="k">It’s a tie</div><h2>${me.isHost?'You decide who leaves':'The host decides'}</h2>`;
+    h+= me.isHost ? `<div class="picks">${S.players.filter(p=>S.cands.includes(p.id)).map(p=>`<button class="pick" data-tie="${esc(p.id)}">${avw(p)}<b>${esc(p.name)}</b><small>send out</small></button>`).join('')}</div><button data-tie="" class="big">Spare everyone</button>`
+      : `<div class="plist">${S.players.filter(p=>S.cands.includes(p.id)).map(p=>pc(p)).join('')}</div><p class="note" style="text-align:center">Waiting for the host…</p>`;
+  }
+  else if(ph==='end'){
+    const won = me.role && S.winner===me.role.team;
+    h+=`<div class="center"><div class="k">Game over · ${esc(S.winReason)}</div><h1 class="${S.winner==='mafia'?'red-t':'gold-t'}">${S.winner==='town'?'The town wins':'The Mafia win'}</h1>
+      ${avw(me,{},'width:96px')}<h3>${won?'You win! 🎉':'You lose this time'}</h3><p class="note">You were <b>${esc(me.role?me.role.name:'')}</b>.</p></div>
+      <div class="box">${S.players.map(p=>`<div class="row" style="margin:7px 0">${avw(p,p.alive?{}:{dead:true},'width:38px')}<span style="flex:1;font-weight:700">${esc(p.name)}${p.alive?'':' <span class="note">(out)</span>'}</span><span class="roleb ${S.roles[p.id].team}">${esc(S.roles[p.id].name)}</span></div>`).join('')}</div>`;
+    dock = me.isHost ? `<button data-a="leave" style="flex:.7">Leave</button><button class="gold big" data-h="lobby" style="flex:1.4">Play again</button>` : `<button data-a="leave" style="flex:.7">Leave</button><button disabled style="flex:1.4">Waiting for the host…</button>`;
+  }
+
+  // actor buzz at night
+  if(ph==='night' && me.actor) buzzOnce('n'+S.day+'-'+S.step.n, 120);
+
+  $('main').innerHTML=h;
+  bindCard();
+  if(me.isHost && !['lobby','end'].includes(ph)){
+    const ctl=c.hostControls||c.fast;
+    dock=`${dock?`<div style="display:flex;flex-direction:column;gap:8px;width:100%;max-width:600px">${dock}`:'<div style="width:100%;max-width:600px">'}
+      <div class="hostbar">${ctl?`<button data-h="pause">${S.paused?'▶ Resume':'❚❚ Pause'}</button><button data-h="skip">${ph==='discussion'?'End talk':'Skip ⏭'}</button>${ph==='discussion'?'<button data-h="addTime">+30 s</button>':''}`:''}<button data-l="end">End game</button></div></div>`;
+  }
+  $('dock').hidden=!dock; $('dock').innerHTML=dock;
+  $('main').style.paddingBottom = dock ? `${$('dock').offsetHeight+28}px` : '';
+  if(qrShown && ph==='lobby') drawQR();
+  if(sheetOpen==='setup'){ if(ph!=='lobby'||!me.isHost) closeSheet(); else setupSummary(); }
+  narrate();
+}
+function buzzOnce(key, ms=60){ if(lastBuzz===key) return; lastBuzz=key; buzz(ms); }
+let qrShown=false;
+function drawQR(){ const el=$('qrbox'); if(!el) return; if(!qrShown){ el.innerHTML=''; return; } try{ const q=qrcode(0,'M'); const u=`${shareBase()}/j/${S.code}`; q.addData(u); q.make(); el.innerHTML=`<div class="qr" style="margin-top:12px">${q.createSvgTag({cellSize:6,margin:0,scalable:true})}</div><p class="note" style="text-align:center;margin-top:6px">${esc(u.replace(/^https?:\/\//,''))}</p>`; }catch(e){ el.textContent=''; } }
+
+// ---------- clicks ----------
+document.addEventListener('click', async e=>{
+  const b=e.target.closest('button,[data-bg]'); if(!b) return;
+  if(b.dataset.bg && e.target===b){ if(sheetOpen!=='setup') closeSheet(); return; }
+  if(b.tagName!=='BUTTON') return;
+  const d=b.dataset;
+  if(d.close){ closeSheet(); return; }
+  if(d.yes){ const cb=confirmBox.cb; closeSheet(); cb&&cb(); return; }
+  if(b.id==='menuB'){ openMenu(); return; }
+  if(d.m){ closeSheet();
+    if(d.m==='howto'){ if(S){ sheetOpen='modal'; $('sheet').innerHTML=`<div class="sheet" data-bg="1"><div class="pane"><div class="top"><h3>Rules of this game</h3><button data-close="1">Close</button></div><div class="pbody">${rulesBox(S.cfg)}</div></div></div>`; } else howto(); }
+    else if(d.m==='voice'){ voice=!voice; store.setItem('nf_voice',voice?'1':'0'); toast(voice?'Narrator voice on':'Narrator voice off',true); if(!voice) try{speechSynthesis.cancel();}catch(e){} }
+    else if(d.m==='share') share();
+    else if(d.m==='install' && installEvt){ installEvt.prompt(); installEvt=null; }
+    else if(d.m==='leave') confirmBox('Leave this game?', S&&S.phase!=='lobby'&&S.phase!=='end'?'You will be out of this game and can’t come back in.':'You can join again with the room code.', 'Leave', async()=>{ await act('leave'); leaveLocal(); });
+    return; }
+  if(d.go){
+    if(d.go==='home') home(); else if(d.go==='howto') howto(); else if(d.go==='create') profileForm('create'); else if(d.go==='join') profileForm('join');
+    else if(d.go==='rejoin'){ const last=JSON.parse(store.getItem('nf_last')||'{}'); const t=store.getItem('nf_'+last.code); if(t){ code=last.code; token=t; history.replaceState(null,'','/j/'+code+keepQ); connect(); } else { store.removeItem('nf_last'); home(); } }
+    window.scrollTo(0,0); return; }
+  if(view==='profile' && !S){
+    if(d.av){ prof.avatar=Number(d.av); drawPicker(); return; }
+    if(d.col){ prof.color=Number(d.col); drawPicker(); return; }
+    if(b.id==='goB'){ submitProfile(); return; }
+  }
+  if(!S || !token) return;
+  if(d.tab){ tab=d.tab; renderPanel(); return; }
+  if(d.x==='addRole'){ C.roles.push({key:'c'+Date.now(),custom:true,name:'',desc:'',team:'town',ability:'none',count:1,on:true}); renderPanel(); sendCfg(true); setTimeout(()=>{ const p=$('panel'); p&&p.scrollTo({top:p.scrollHeight,behavior:'smooth'}); },60); return; }
+  if(d.x==='balance'){ await hostAct('balance'); setTimeout(()=>{ C=clone(S.fullCfg); renderPanel(); toast('Mafia count balanced for '+Math.max(5,S.players.length)+' players',true); },300); return; }
+  if(d.l==='share'){ share(); return; }
+  if(d.l==='qr'){ qrShown=!qrShown; b.textContent=qrShown?'▦ Hide QR':'▦ Show QR'; drawQR(); return; }
+  if(d.l==='setup'){ openSetup(); return; }
+  if(d.l==='end'){ confirmBox('End this game?','Everyone goes back to the lobby. Roles are dealt again next game.','End game',()=>hostAct('lobby')); return; }
+  if(d.kick){ hostAct('kick',{id:d.kick}); return; }
+  if(d.tie!==undefined){ hostAct('tieOut',{id:d.tie||null}); return; }
+  if(d.a==='ready'||d.a==='seen'){ b.disabled=true; act(d.a); return; }
+  if(d.a==='leave'){ confirmBox('Leave this game?','You can join again with the room code.','Leave',async()=>{ await act('leave'); leaveLocal(); }); return; }
+  if(d.t){ act('night',{target:d.t}); buzz(25); return; }
+  if(d.d){ act('decide',{choice:d.d}); buzz(25); return; }
+  if(d.vote){ act('vote',{target:d.vote}); buzz(25); return; }
+  if(d.h==='start'){
+    b.disabled=true;
+    if(sendT){ clearTimeout(sendT); sendT=null; await hostAct('config',{cfg:C}); }
+    const r=await hostAct('start'); b.disabled=false;
+    if(r.problems) modal('Can’t deal roles yet', r.problems, 'OK, fix setup');
+    return; }
+  if(d.h){ hostAct(d.h,{n:Number(d.n)||1}); return; }
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Enter' && view==='profile' && !S && $('goB')) submitProfile(); if(e.key==='Escape' && sheetOpen) closeSheet(); });
+
+// ---------- connection ----------
+let wake=null;
+async function keepAwake(){ try{ if('wakeLock' in navigator && !wake && document.visibilityState==='visible'){ wake=await navigator.wakeLock.request('screen'); wake.addEventListener('release',()=>wake=null); } }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ keepAwake(); if(token && es && es.readyState===2) connect(); } });
+let failN=0;
+function connect(){
+  if(es) es.close();
+  view='game'; keepAwake();
+  $('main').innerHTML='<p class="note" style="text-align:center;margin-top:20vh">Connecting…</p>';
+  es=new EventSource(`/events?code=${code}&token=${token}`);
+  es.onmessage=e=>{
+    const d=JSON.parse(e.data); failN=0;
+    if(d.gone){ leaveLocal('You were removed from the room.'); return; }
+    if(d.mode==='tv'){ es.close(); sessionStorage.setItem('nf_'+code,token); location.href='/j/'+code; return; }
+    offset=d.now-Date.now(); const wasHost=S&&S.me&&S.me.isHost; S=d;
+    if(S.me.isHost && !wasHost && S.phase==='lobby' && wasHost===false) toast('You are now the host',true);
+    render();
+  };
+  es.onerror=()=>{ failN++; fetch(`/api/exists?code=${code}&token=${token}`).then(r=>r.json()).then(j=>{ if(!j.exists||!j.player) leaveLocal(j.exists?'You are no longer in that game.':'That room has closed.'); }).catch(()=>{ if(failN===3) toast('Connection lost. Reconnecting…'); }); };
+}
+
+// ---------- start ----------
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; if(view==='home') home(); });
+if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+fetch('/api/info').then(r=>r.json()).then(j=>{ INFO=j; }).catch(()=>{}).finally(()=>{
+  if(pathCode){ const t=store.getItem('nf_'+pathCode); if(t){ code=pathCode; token=t; connect(); } else profileForm('join'); }
+  else if(qs.get('go')==='join') profileForm('join');
+  else home();
+});
+$('menuB').onclick=null;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "night-falls",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Night Falls by CrackIt: a hidden-role party game played on phones, with an optional TV host screen.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

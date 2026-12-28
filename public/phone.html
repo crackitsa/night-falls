@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Night Falls · Phone</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+body{display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(8,15,26,.5)}
+.me{display:flex;align-items:center;gap:10px}
+.me .avw{width:40px}
+.logo{font:800 20px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em}.logo span{color:var(--gold)}
+#who{font-size:13px;color:var(--dim);font-weight:700}
+#clock{font:800 28px/1 "Barlow Condensed",sans-serif;color:var(--gold)}
+#tbar{height:3px;background:rgba(244,241,232,.08)}#tbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .25s linear}
+main{flex:1;padding:18px 16px 28px;display:flex;flex-direction:column;gap:14px;max-width:520px;width:100%;margin:0 auto}
+h1{font-size:44px}h2{font-size:32px}
+.k{font-weight:800;color:var(--gold);font-size:13px;letter-spacing:.04em}
+.card{border-radius:24px;border:1px dashed var(--line);min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:22px;background:var(--glass);touch-action:none;cursor:pointer;transition:background .2s,border-color .2s}
+.card.open{border-style:solid;border-color:var(--gold);background:linear-gradient(160deg,rgba(215,179,90,.16),rgba(8,15,26,.4))}
+.card.open.mafia{border-color:var(--red);background:linear-gradient(160deg,rgba(200,70,60,.22),rgba(8,15,26,.4))}
+.card .r{font:800 60px/1 "Barlow Condensed",sans-serif}
+.card .fp{width:70px;height:70px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-weight:800}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.picks button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 8px;min-height:0}
+.picks button .avw{width:64px}
+.picks button.sel{background:linear-gradient(180deg,#E6C774,#C9A145);color:#101B2D;border-color:#E6C774}
+.picks button.sel.kill{background:linear-gradient(180deg,#D65A4F,#B23B32);color:var(--ink);border-color:#D65A4F}
+.picks small{font-size:12px;font-weight:700;opacity:.85}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two button{min-height:130px;font-size:21px}
+.note{font-size:15px;color:var(--dim)}
+.box{padding:14px 16px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
+.ghost{text-align:center;padding:20px 10px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.ghost .avw{width:120px}
+.mline{font:800 34px/1.1 "Barlow Condensed",sans-serif}
+.mline .n{color:var(--red)}
+.avpick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.avpick button{padding:4px;border-radius:50%;aspect-ratio:1;min-height:0;background:none;border:2px solid transparent}
+.avpick button.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(215,179,90,.3)}
+.cols{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.cols button{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;border:3px solid transparent}
+.cols button.on{border-color:var(--ink)}
+.prev{display:flex;align-items:center;gap:14px}
+.prev .avw{width:86px}
+.prev b{font:800 32px/1 "Barlow Condensed",sans-serif}
+.rooms button{width:100%;text-align:left;display:flex;justify-content:space-between;margin-bottom:8px}
+.hostbar{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 16px;background:rgba(8,15,26,.92);border-top:1px solid var(--line)}
+.hostbar button{flex:1;font-size:14px;padding:10px 6px}
+.mates{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.mates div{display:flex;flex-direction:column;align-items:center;font-weight:700;font-size:13px}
+.mates .avw{width:46px}
+</style>
+</head>
+<body>
+<header><div class="me" id="meh"><div><div class="logo">NIGHT <span>FALLS</span></div><div id="who"></div></div></div><div id="clock"></div></header>
+<div id="tbar"><i></i></div>
+<main id="m"><p class="dim">Connecting…</p></main>
+<div id="hb"></div>
+<script src="/avatars.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fromPath = (location.pathname.match(/^\/j\/([A-Za-z0-9]{4,6})$/)||[])[1];
+const hostParam = new URLSearchParams(location.search).get('host');
+let code = fromPath ? fromPath.toUpperCase() : null, token = null, S = null, offset = 0, es = null, err = '', lastEnds = 0, total = 1;
+let pickAv = Math.floor(Math.random()*Avatar.count), pickCol = Math.floor(Math.random()*8);
+if(code){ token = sessionStorage.getItem('nf_'+code); }
+
+async function post(url, data){
+  const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const j = await r.json().catch(()=>({})); if(!r.ok){ err=j.error||'Something went wrong'; showErr(); } else err=''; return {ok:r.ok,...j};
+}
+function showErr(){ const e=$('err'); if(e) e.textContent=err; }
+const act = (type, extra={}) => post('/api/act',{code,token,type,...extra});
+const hostAct = (type, extra={}) => post('/api/host',{code,token,type,...extra});
+const avw = (p, opts={}, w='') => `<div class="avw" style="--ring:${Avatar.colors[p.color|0]};${w}">${Avatar.svg(p.avatar,p.color,opts)}</div>`;
+
+function left(){ return S && S.ends ? Math.max(0,(S.ends-(Date.now()+offset))/1000) : null; }
+setInterval(()=>{ const s=left(); $('clock').textContent = S&&S.paused?'II':s==null?'':`${Math.floor(Math.ceil(s)/60)}:${String(Math.ceil(s)%60).padStart(2,'0')}`; $('tbar').firstElementChild.style.width = s==null?'0':`${Math.min(100,100*s/total)}%`; },250);
+
+// ---------- join ----------
+async function joinForm(){
+  $('who').textContent=''; $('hb').innerHTML='';
+  let rooms=[];
+  if(!fromPath){ try{ rooms=await (await fetch('/api/rooms')).json(); }catch(e){} }
+  $('m').innerHTML=`<h1>Join the game</h1>
+    ${fromPath?`<div class="k">ROOM ${esc(code)}</div>`:`
+      ${rooms.length?`<div class="rooms"><div class="k" style="margin-bottom:8px">OPEN ROOMS ON THIS WI-FI</div>${rooms.map(r=>`<button data-room="${esc(r.code)}"><span><b>${esc(r.name)}</b> · ${esc(r.code)}</span><span class="dim">${r.players}/${r.max}${r.started?' · started':''}</span></button>`).join('')}</div>`:''}
+      <input id="c" maxlength="6" placeholder="Room code (on the TV)" autocapitalize="characters" autocomplete="off">`}
+    <div class="prev" id="prev"></div>
+    <input id="n" maxlength="14" placeholder="Your name" autocomplete="off">
+    <div class="k">PICK YOUR CHARACTER</div>
+    <div class="avpick" id="avpick"></div>
+    <div class="cols" id="cols"></div>
+    <button class="gold" id="jb" style="font-size:19px">Join</button>
+    <div class="err" id="err"></div>`;
+  const draw=()=>{
+    $('avpick').innerHTML=Array.from({length:Avatar.count},(_,i)=>`<button data-av="${i}" class="${i===pickAv?'on':''}" aria-label="Character ${i+1}">${Avatar.svg(i,pickCol)}</button>`).join('');
+    $('cols').innerHTML=Avatar.colors.map((c,i)=>`<button data-col="${i}" class="${i===pickCol?'on':''}" style="background:${c}" aria-label="Colour ${i+1}"></button>`).join('');
+    $('prev').innerHTML=`${avw({avatar:pickAv,color:pickCol})}<b>${esc($('n').value||'You')}</b>`;
+  };
+  draw();
+  $('n').oninput=draw;
+  $('m').onclick=async e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.av){ pickAv=Number(b.dataset.av); draw(); }
+    else if(b.dataset.col){ pickCol=Number(b.dataset.col); draw(); }
+    else if(b.dataset.room){ $('c').value=b.dataset.room; }
+    else if(b.id==='jb'){
+      if(!fromPath) code=($('c').value||'').trim().toUpperCase();
+      const r=await post('/api/join',{code,name:$('n').value,avatar:pickAv,color:pickCol,hostKey:hostParam});
+      if(r.ok){ token=r.token; sessionStorage.setItem('nf_'+code,token); $('m').onclick=null; if(!fromPath) history.replaceState(null,'','/j/'+code); connect(); }
+    }
+  };
+}
+
+// ---------- role card ----------
+let holding=false;
+const roleCard = me => `<div class="card ${me.role.team==='mafia'?'mafia':''}" id="card"><div id="cardhint"><div class="fp" style="margin:0 auto 10px">HOLD</div><div class="k">HOLD HERE TO SEE YOUR ROLE</div></div>
+  <div id="cardin" hidden><div class="k">YOU ARE</div><div class="r ${me.role.team==='mafia'?'red-t':'gold-t'}">${esc(me.role.name)}</div><p class="note">${esc(me.role.desc||'')}</p>
+  ${me.team&&me.team.length?`<div class="k red-t">YOUR MAFIA TEAM</div><div class="mates">${me.team.map(t=>`<div>${avw(t,t.alive?{}:{dead:true})}${esc(t.name)}</div>`).join('')}</div>`:''}
+  ${S.cfg.abilityUse==='once'&&me.role.ability!=='none'?`<p class="note">${me.used?'Your ability is used up.':'You can use your ability once.'}</p>`:''}</div></div>`;
+function showCard(v){ holding=v; const c=$('card'); if(!c) return; c.classList.toggle('open',v); $('cardin').hidden=!v; $('cardhint').hidden=v; }
+function bindCard(){ const c=$('card'); if(!c) return; c.onpointerdown=e=>{ e.preventDefault(); showCard(true); }; c.onpointerleave=()=>showCard(false); c.oncontextmenu=e=>e.preventDefault(); if(holding) showCard(true); }
+for(const ev of ['pointerup','pointercancel']) document.addEventListener(ev,()=>showCard(false));
+
+const P = id => S.players.find(p=>p.id===id);
+const privLog = me => me.log.length ? `<div class="box"><div class="k">YOUR SECRET RESULTS</div>${me.log.map(l=>`<div>Night ${l.night}: ${esc(l.name)} ${l.kind==='arrest'?(l.mafia?'<b class="red-t">was Mafia (arrested)</b>':'was not Mafia'):(l.mafia?'<b class="red-t">is Mafia</b>':'is not Mafia')}</div>`).join('')}</div>` : '';
+const VERB = { kill:'Choose who to eliminate', protect:'Choose who to protect', arrest:'Choose who to catch', investigate:'Choose who to check' };
+const reveal = l => l.shown ? `was ${l.shown}` : l.team ? `was ${l.team==='mafia'?'Mafia':'not Mafia'}` : '';
+
+function render(){
+  const me=S.me, ph=S.phase, m=$('m'), c=S.cfg;
+  if(S.ends!==lastEnds){ lastEnds=S.ends; total=Math.max(1,(S.ends-S.now)/1000); }
+  $('meh').innerHTML=`${avw(me,me.alive?{}:{dead:true})}<div><div class="logo">NIGHT <span>FALLS</span></div><div id="who">${esc(me.name)} · ${esc(S.code)}${me.alive?'':' · out'}</div></div>`;
+  const living=S.players.filter(p=>p.alive);
+  let h='';
+  if(ph==='lobby'){
+    h=`<div class="ghost">${avw(me,{},'width:130px')}<h1>You're in</h1><p class="dim">Look at the TV. The host starts when everyone has joined.</p></div>
+      <div class="box"><div class="k">${S.players.length} PLAYERS</div><div class="mates" style="margin-top:8px">${S.players.map(p=>`<div>${avw(p)}${esc(p.name)}</div>`).join('')}</div></div>`;
+  } else if(ph==='end'){
+    const won = S.winner===me.role.team;
+    h=`<div class="ghost">${avw(me,{},'width:120px')}<h1 class="${won?'gold-t':'red-t'}">${won?'You win!':'You lose'}</h1><p>${S.winner==='town'?'The town wins.':'The Mafia win.'} ${esc(S.winReason)}<br>You were <b>${esc(me.role.name)}</b>.</p></div>
+      <div class="box">${S.players.map(p=>`<div style="display:flex;align-items:center;gap:10px;margin:6px 0">${avw(p,{},'width:36px')}<span style="flex:1">${esc(p.name)}</span><b class="${S.roles[p.id].team==='mafia'?'red-t':'gold-t'}">${esc(S.roles[p.id].name)}</b></div>`).join('')}</div>`;
+  } else if(!me.alive){
+    h=`<div class="ghost">${avw(me,{dead:true},'width:120px')}<h1>You're out</h1><p class="dim">${c.deadTalk?'You are a ghost. You may keep talking, but don’t reveal your role.':'You are a ghost now. Watch the TV and stay silent: no talking, no hints.'}</p><p class="note">Your role was <b>${esc(me.role.name)}</b>.</p></div>`;
+  } else if(ph==='rules'){
+    h=`<div class="k">BEFORE WE START</div><h2>Read the rules on the TV</h2>
+      <div class="box"><div class="k">ROLES IN THIS GAME</div>${c.roles.map(r=>`<div><b class="${r.team==='mafia'?'red-t':'gold-t'}">${r.count} × ${esc(r.name)}</b></div>`).join('')}</div>
+      <button class="gold" id="rdy" ${me.readyMe?'disabled':''}>${me.readyMe?'✓ Waiting for others':'Got it'}</button>`;
+  } else if(ph==='reveal'){
+    h=`<div class="k">YOUR SECRET ROLE</div>${roleCard(me)}<button class="gold" id="seen" ${me.seen?'disabled':''}>${me.seen?'✓ Memorised. Wait for night.':"I've memorised it"}</button>`;
+  } else if(ph==='night'){
+    if(me.actor){
+      const ab=S.step.ability, kill=ab==='kill';
+      const opts=living.filter(p=>p.id!==me.id || ab==='protect');
+      const mateNames=(me.team||[]).map(t=>t.id);
+      const by=id=> (me.matePicks||[]).filter(x=>x.target===id).map(x=>x.name);
+      h=`<div class="k">NIGHT ${S.day} · YOU'RE AWAKE</div><h2 class="${kill?'red-t':'gold-t'}">${esc(S.step.name)}: ${VERB[ab]}</h2>
+        ${kill&&c.mafiaPick==='shared'?`<p class="note">One shared choice. ${me.sharedBy?`Current target set by <b>${esc(me.sharedBy)}</b>. Any of you can change it.`:'Any Mafia member can set it.'}</p>`:''}
+        <div class="picks">${opts.map(p=>{
+          const bad=(kill&&mateNames.includes(p.id))||(ab==='protect'&&me.blocked===p.id);
+          const who=by(p.id);
+          return `<button data-t="${esc(p.id)}" class="${me.myPick===p.id?'sel':''} ${kill?'kill':''}" ${bad?'disabled':''}>${avw(p)}<b>${esc(p.name)}${p.id===me.id?' (you)':''}</b><small>${bad?(kill?'your team':'saved last night'):who.length?'picked by '+who.map(esc).join(', '):''}</small></button>`;
+        }).join('')}</div>
+        <p class="note">${kill&&c.mafiaPick==='votes'?'Each of you votes. Most votes wins; a split means nobody dies.':'You can change your pick until the timer ends.'}</p>`;
+    } else {
+      h=`<div class="k">NIGHT ${S.day}</div><h2>The town sleeps</h2><p class="note">${me.myStepLater?'Your turn is coming. Meanwhile, ':''}Tap who you suspect so your phone looks busy like everyone else's.</p>
+        <div class="picks">${living.filter(p=>p.id!==me.id).map(p=>`<button data-t="${esc(p.id)}" class="${me.myPick===p.id?'sel':''}">${avw(p)}<b>${esc(p.name)}</b><small>suspect</small></button>`).join('')}</div>`;
+    }
+  } else if(ph==='morning'){
+    h=`<div class="k">MORNING · DAY ${S.day}</div>`+S.morning.map(l=>{
+      if(l.t==='quiet') return `<div class="mline">No one died tonight.</div>`;
+      if(l.t==='wrong') return `<div class="box gold-t">Police caught the wrong person</div>`;
+      const p=P(l.id); return `<div class="box" style="display:flex;gap:12px;align-items:center">${avw(p,{dead:true},'width:60px')}<div><div class="mline"><span class="n">${esc(l.name)}</span> ${l.t==='arrest'?'was arrested.':'is dead.'}</div><div class="note">${esc(l.t==='arrest'?'was Mafia':[l.where,reveal(l)?'They '+reveal(l)+'.':''].filter(Boolean).join(' '))}</div></div></div>`;
+    }).join('')+(S.report.length?`<div class="box"><div class="k">NIGHT REPORT</div>${S.report.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`:'')+privLog(me);
+  } else if(ph==='discussion'){
+    h=`<div class="k">DAY ${S.day} · DISCUSSION</div><h2>Talk it out</h2>${roleCard(me)}${privLog(me)}
+      <button class="gold" id="rdy" ${me.readyMe?'disabled':''}>${me.readyMe?'✓ Ready. Waiting for others':'I’m ready to vote'}</button>`;
+  } else if(ph==='decide'){
+    h=`<div class="k">DAY ${S.day}</div><h2>Skip the round, or vote someone out?</h2>
+      <div class="two"><button data-d="skip" class="${me.choice==='skip'?'on':''}">Skip round</button><button data-d="vote" class="red ${me.choice==='vote'?'on':''}">Vote someone out</button></div>
+      <p class="note">${me.choice?`You chose <b>${me.choice==='vote'?'Vote out':'Skip'}</b>. You can change it until the timer ends.`:'No answer counts as Skip.'}</p>`;
+  } else if(ph==='decideResult'){
+    h=`<h2>${S.result.yes} of ${S.result.total} chose Vote out</h2><p class="${S.result.pass?'red-t':'dim'}" style="font-weight:800">${S.result.pass?'Voting begins.':'Round skipped.'}</p>`;
+  } else if(ph==='vote'){
+    const cands=S.players.filter(p=>S.cands.includes(p.id)&&p.id!==me.id), vm=S.voteMap;
+    const chips=id=> vm ? Object.entries(vm).filter(([,t])=>t===id).map(([v])=>{ const q=P(v); return q?`<span class="chip" style="display:inline-block;width:20px;height:20px">${Avatar.svg(q.avatar,q.color)}</span>`:''; }).join('') : '';
+    h=`<div class="k">${S.runoff?'RUN-OFF VOTE':'VOTE SOMEONE OUT'} · ${c.secretVote?'SECRET':'VISIBLE'}</div><h2>Who should leave town?</h2>
+      <div class="picks">${cands.map(p=>`<button data-v="${esc(p.id)}" class="${me.vote===p.id?'sel kill':''}">${avw(p)}<b>${esc(p.name)}</b><small>${chips(p.id)}</small></button>`).join('')}</div>
+      ${c.allowSkip?`<button data-v="skip" class="${me.vote==='skip'?'on':''}">Skip, vote for no one</button>`:''}
+      <p class="note">${me.vote?`Your vote: <b>${esc(me.vote==='skip'?'Skip':(P(me.vote)||{}).name)}</b>. You can change it until the timer ends.`:'Pick one. You can’t vote for yourself.'}</p>`;
+  } else if(ph==='voteResult'){
+    const r=S.result;
+    h=`<div class="k">RESULT</div>${r.counts.map(x=>`<div class="box" style="display:flex;align-items:center;gap:10px">${avw(P(x.id),{},'width:36px')}<span style="flex:1">${esc(x.name)}</span><b class="gold-t" style="font-size:22px">${x.n}</b></div>`).join('')}
+      <div class="mline">${r.outcome==='out'?`<span class="n">${esc(r.name)}</span> is out.`:r.outcome==='tie'?'Tie! Vote again.':r.outcome==='hosttie'?'Tie! The host decides.':esc(r.text)}</div>
+      ${r.outcome==='out'&&(r.shown||r.team)?`<p class="gold-t">${esc(r.name)} ${esc(reveal(r))}.</p>`:''}`;
+  } else if(ph==='hostTie'){
+    h=`<h2>It's a tie</h2><p class="dim">The host decides who leaves.</p>${me.isHost?`<div class="picks">${S.players.filter(p=>S.cands.includes(p.id)).map(p=>`<button data-tie="${esc(p.id)}">${avw(p)}<b>${esc(p.name)}</b></button>`).join('')}</div><button data-tie="">Spare everyone</button>`:''}`;
+  }
+  m.innerHTML = h + `<div class="err" id="err"></div>`;
+  bindCard(); showErr();
+  const sb=$('seen'); if(sb) sb.onclick=()=>act('seen');
+  const rb=$('rdy'); if(rb) rb.onclick=()=>act('ready');
+  $('hb').innerHTML = me.isHost && !['lobby','end'].includes(ph) && (c.hostControls||c.fast) ? `<div class="hostbar"><button data-h="pause">${S.paused?'▶ Resume':'❚❚ Pause'}</button><button data-h="skip">Skip phase</button>${ph==='discussion'?'<button data-h="addTime">+30 s</button>':''}</div>` : '';
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||!S||!token) return;
+  if(b.dataset.t) act('night',{target:b.dataset.t});
+  else if(b.dataset.d) act('decide',{choice:b.dataset.d});
+  else if(b.dataset.v) act('vote',{target:b.dataset.v});
+  else if(b.dataset.h) hostAct(b.dataset.h);
+  else if(b.dataset.tie!==undefined) hostAct('tieOut',{id:b.dataset.tie||null});
+});
+
+let wake=null;
+async function keepAwake(){ try{ if('wakeLock' in navigator && !wake){ wake=await navigator.wakeLock.request('screen'); wake.addEventListener('release',()=>wake=null); } }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') keepAwake(); });
+
+function connect(){
+  if(es) es.close();
+  keepAwake();
+  es=new EventSource(`/events?code=${code}&token=${token}`);
+  es.onmessage=e=>{ const d=JSON.parse(e.data); if(d.gone){ es.close(); sessionStorage.removeItem('nf_'+code); token=null; err='You were removed from the room.'; joinForm().then(showErr); return; } offset=d.now-Date.now(); S=d; render(); };
+  es.onerror=()=>{ fetch(`/api/exists?code=${code}&token=${token}`).then(r=>r.json()).then(j=>{ if(!j.exists||!j.player){ es.close(); sessionStorage.removeItem('nf_'+code); token=null; err=j.exists?'You are not in this game any more. Join again.':'That room has closed. Ask the host for the new code.'; joinForm().then(showErr); } }).catch(()=>{}); };
+}
+if(code && token) connect(); else joinForm();
+}
+</script>
+</body>
+</html>

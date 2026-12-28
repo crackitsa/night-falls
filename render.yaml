@@ -1,0 +1,13 @@
+# Render blueprint for Night Falls. One small always-on web service, no database.
+# The game keeps rooms in memory, so run exactly ONE instance.
+services:
+  - type: web
+    name: night-falls
+    runtime: node
+    plan: starter          # always on (~$7/month). "free" works for testing but sleeps after 15 min idle.
+    buildCommand: "echo no build step"
+    startCommand: node server.js
+    healthCheckPath: /api/info
+    envVars:
+      - key: UNLOCK_CODES   # paste the CURRENT CODE from unlock-codes.txt. Keep it secret.
+        sync: false
