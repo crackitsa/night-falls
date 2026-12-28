@@ -8,7 +8,7 @@ let PORT = Number(process.env.PORT) || 80;
 const base = ip => `http://${ip}${PORT === 80 ? '' : ':' + PORT}`;
 const PUB = path.join(__dirname, 'public');
 // Online settings (set on the host, e.g. Render): PUBLIC_URL=https://your-app.onrender.com  UNLOCK_CODES=CODE1,CODE2
-const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');   // Render sets RENDER_EXTERNAL_URL itself
+const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || (process.env.SPACE_HOST ? 'https://' + process.env.SPACE_HOST : '')).replace(/\/+$/, '');   // Render / Hugging Face set their address themselves
 const ONLINE = !!PUBLIC_URL;
 const UNLOCK = new Set(String(process.env.UNLOCK_CODES || '').split(/[\s,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean));
 const BOTS = !ONLINE || process.env.ALLOW_BOTS === '1';
@@ -645,7 +645,7 @@ server.on('request', req => {   // log each new device once, to help with connec
 server.on('listening', () => {
   if (ONLINE) { console.log(`Night Falls online at ${PUBLIC_URL} (port ${PORT}). Unlock codes: ${UNLOCK.size}. Bots: ${BOTS ? 'on' : 'off'}.`); return; }
   const ip = lanIPs()[0];
-  // Also answer on 3737 so older links (…:3737) keep working.
+  // Also answer on 3737 so older links (â€¦:3737) keep working.
   if (PORT === 80) { const alt = http.createServer((q, s) => server.emit('request', q, s)); alt.on('error', () => {}); alt.listen(3737, '0.0.0.0'); }
   console.log('\n  NIGHT FALLS prototype is running.\n');
   if (ip) {
