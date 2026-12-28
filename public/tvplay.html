@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101B2D">
+<title>Night Falls · TV</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<style>
+body{display:flex;flex-direction:column;overflow:hidden;transition:background 1s;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 3vw;position:relative;z-index:2}
+.logo{font:800 30px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em}
+.logo span{color:var(--gold)}
+#roomtag{color:var(--dim);font-weight:700;text-align:center;flex:1}
+#clock{font:800 clamp(28px,3.6vw,50px)/1 "Barlow Condensed",sans-serif;color:var(--gold);min-width:3.5ch;text-align:right}
+#voiceB{min-height:0;padding:8px 12px;font-size:14px}
+#tbar{height:4px;background:rgba(244,241,232,.08);position:relative;z-index:2}
+#tbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#F0D58C);transition:width .25s linear}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:2vh 3vw;overflow:auto;position:relative;z-index:1}
+.kicker{font-weight:800;color:var(--gold);font-size:clamp(14px,1.4vw,19px);margin-bottom:.5em;letter-spacing:.04em}
+.title{font:800 clamp(44px,6.4vw,104px)/1.02 "Barlow Condensed","Arial Narrow",Impact,sans-serif}
+.sub{font-size:clamp(18px,1.9vw,27px);margin-top:.5em}
+.grid{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:3vh;max-width:1500px}
+.grid .pc{width:clamp(120px,11vw,170px)}
+.pill{display:inline-block;margin-top:.8em;font:800 clamp(18px,2vw,28px)/1.2 Manrope,sans-serif;color:var(--gold);border:2px solid rgba(215,179,90,.5);border-radius:999px;padding:.45em 1.2em;background:rgba(8,15,26,.4)}
+#toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:var(--red);padding:10px 18px;border-radius:12px;font-weight:700;display:none;z-index:9}
+body.night{background:radial-gradient(120% 80% at 50% -10%,#14243D,#05090F 70%) fixed}
+body.morning{background:linear-gradient(180deg,#2A3D63 0%,#6B4A5E 55%,#C77B4F 100%) fixed}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(1.5px 1.5px at 10% 20%,#fff8,transparent),radial-gradient(1px 1px at 30% 10%,#fff9,transparent),radial-gradient(1.5px 1.5px at 70% 25%,#fff7,transparent),radial-gradient(1px 1px at 85% 12%,#fffa,transparent),radial-gradient(1px 1px at 55% 30%,#fff6,transparent),radial-gradient(1.5px 1.5px at 20% 40%,#fff5,transparent),radial-gradient(1px 1px at 92% 38%,#fff7,transparent)}
+.moon{width:min(16vh,130px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFF8E6,#D9D0B6 60%,#9C9580);box-shadow:0 0 90px 10px rgba(244,241,232,.22);margin-bottom:2vh}
+.sun{width:min(18vh,150px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#FFE3A1,#F2A65A);box-shadow:0 0 120px 30px rgba(242,166,90,.45);margin:0 auto 2vh}
+.sleepers{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:4vh}
+.sleepers .avw{width:clamp(54px,5vw,78px)}
+.sleepers .gone{opacity:.25;filter:grayscale(1)}
+.spot{display:flex;gap:4vw;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:2vh}
+.spot .pc{width:clamp(220px,20vw,300px);--s:clamp(150px,13vw,210px);padding:22px}
+.spot .pc .nm{font-size:clamp(30px,3vw,46px)}
+/* connect screen */
+.connect{display:flex;flex-direction:column;align-items:center;gap:2vh;width:min(560px,92vw)}
+.connect input{font:800 clamp(40px,5vw,64px)/1 "Barlow Condensed",sans-serif;text-align:center;letter-spacing:.14em;text-transform:uppercase;padding:14px;min-height:0}
+.connect .gold{font-size:24px;padding:18px 40px;width:100%}
+.err{color:var(--red);font-weight:800;min-height:1.4em}
+/* lobby */
+.lobby{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);gap:2.6vw;width:100%;height:100%;text-align:left;align-items:start}
+.joinc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:24px}
+.qr{background:#F4F1E8;padding:12px;border-radius:16px;width:clamp(170px,19vw,290px);aspect-ratio:1}
+.qr svg{width:100%;height:100%;display:block}
+.code{font:800 clamp(64px,8vw,124px)/1 "Barlow Condensed",sans-serif;letter-spacing:.1em;color:var(--ink)}
+.url{font:800 clamp(16px,1.5vw,22px)/1.3 Manrope,sans-serif;color:var(--gold);word-break:break-all}
+.counts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.counts div{flex:1;padding:12px 16px;border-radius:16px;background:var(--glass);border:1px solid var(--line)}
+.counts b{display:block;font:800 40px/1 "Barlow Condensed",sans-serif}
+.counts .bad b{color:var(--red)}.counts .good b{color:var(--green)}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
+.plist .pc{padding:12px 6px;--s:66px}
+.plist .pc .nm{font-size:20px}
+.wait{margin-top:2vh;font-size:clamp(18px,1.7vw,24px)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;max-width:1300px;width:100%;margin-top:2vh;text-align:left}
+.rules .glass{padding:14px 16px}
+.rules h3{font-size:26px}
+.rules ul{margin:.3em 0 0;padding-left:1.1em}
+.report{margin-top:2.4vh;padding:14px 22px;text-align:left;font-size:clamp(16px,1.6vw,22px);line-height:1.5;max-width:900px;background:rgba(8,15,26,.45)}
+.voteboard .pc{width:clamp(130px,11.5vw,180px)}
+.skipbox{width:clamp(130px,11.5vw,180px);border-style:dashed!important}
+@media (max-width:800px){ .lobby{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="stars" id="stars" hidden></div>
+<header>
+<div class="logo">NIGHT <span>FALLS</span></div>
+<div id="roomtag"></div>
+<button id="voiceB" hidden></button>
+<div id="clock"></div>
+</header>
+<div id="tbar"><i></i></div>
+<main id="stage"></main>
+<div id="toast"></div>
+
+<script src="peerjs.min.js"></script>
+<script src="qrcode.js"></script>
+<script src="avatars.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const qs = new URLSearchParams(location.search);
+const PREFIX = 'crackit-nightfalls-';
+// Where players join: the phone app next to this page.
+const APP = /tvplay\.html$/.test(location.pathname) ? new URL('play.html', location.href).href : new URL('./', location.href).href;
+const joinUrl = c => APP + '?r=' + c;
+const appShort = APP.replace(/^https?:\/\//,'').replace(/\/$/,'');
+let S=null, offset=0, lastSpoken='', lastQR='', lastEnds=0, total=1, voice=localStorage.getItem('nf_tvvoice')!=='0';
+let peer=null, dc=null, want=null, fails=0, timer=null, wake=null;
+
+function toast(t){ const el=$('toast'); el.textContent=t; el.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.display='none',3200); }
+async function keepAwake(){ try{ if('wakeLock' in navigator && !wake && document.visibilityState==='visible'){ wake=await navigator.wakeLock.request('screen'); wake.addEventListener('release',()=>wake=null); } }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && S) keepAwake(); });
+
+// ---------- avatars ----------
+const avw = (p, opts={}, w='') => `<div class="avw" style="--ring:${Avatar.colors[p.color|0]};${w}">${Avatar.svg(p.avatar,p.color,opts)}</div>`;
+const roleB = p => S.roles && S.roles[p.id] ? `<span class="roleb ${S.roles[p.id].team}">${esc(S.roles[p.id].name)}</span>` : '';
+function pc(p, {extra='', cls='', opts={}, stamp=''}={}) {
+  return `<div class="pc rise ${p.alive?'':'dead'} ${cls}">${avw(p, p.alive?opts:{dead:true})}<div class="nm">${esc(p.name)}</div>${extra}${roleB(p)}${stamp||(!p.alive&&S.phase!=='lobby'?'<div class="stamp">OUT</div>':'')}</div>`;
+}
+
+// ---------- narration ----------
+function speak(t){ if(!voice) return; try{ if(!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.rate=.92; u.pitch=.85; speechSynthesis.speak(u);}catch(e){} }
+function drawVoice(){ const b=$('voiceB'); b.hidden=!S; b.textContent=voice?'🔊 Voice on':'🔇 Voice off'; }
+$('voiceB').onclick=()=>{ voice=!voice; localStorage.setItem('nf_tvvoice',voice?'1':'0'); if(!voice) try{speechSynthesis.cancel();}catch(e){} drawVoice(); };
+const VERB = { kill:'Choose who to eliminate.', protect:'Choose who to protect.', arrest:'Choose who to catch.', investigate:'Choose who to check.' };
+const reveal = l => l.shown ? `${l.name} was ${l.shown}.` : l.team ? `${l.name} was ${l.team==='mafia'?'Mafia':'not Mafia'}.` : '';
+function morningText(l){ return l.t==='dead'?`${l.name} is dead. ${reveal(l)}`:l.t==='quiet'?'No one died tonight.':l.t==='arrest'?`Police arrested ${l.name}. ${l.name} was Mafia.`:'Police caught the wrong person.'; }
+function voteText(r){
+  if(r.outcome==='out') return `${r.name} is out. ${reveal(r)}`;
+  const who = r.tied && r.tied.length > 3 ? `It's a ${r.tied.length}-way tie.` : r.tied ? `It's a tie between ${r.tied.join(' and ')}.` : '';
+  if(r.outcome==='tie') return `${who} Vote again.`;
+  if(r.outcome==='hosttie') return `${who} The host decides.`;
+  return r.text;
+}
+function narrate(){
+  const key=[S.phase,S.day,S.step&&S.step.n,S.runoff,S.result&&S.result.outcome].join('|');
+  if(key===lastSpoken) return; const first=!lastSpoken; lastSpoken=key;
+  if(first && S.phase!=='lobby') return;   // joined mid-game: don't read out an old line
+  const ph=S.phase; let t='';
+  if(ph==='rules') t='Welcome to Night Falls. Read the rules on the screen, then tap Got it.';
+  else if(ph==='reveal') t='Look at your phone. Hold to see your role. Keep it secret.';
+  else if(ph==='night') t=(S.step.n===1?'Night falls. Everyone, close your eyes. ':'')+`${S.step.name}, wake up. ${VERB[S.step.ability]}`;
+  else if(ph==='morning') t='Good morning. '+S.morning.map(morningText).join(' ');
+  else if(ph==='discussion') t='Discuss. Who do you trust?';
+  else if(ph==='decide') t='Skip this round, or vote someone out? Choose on your phone.';
+  else if(ph==='decideResult') t=S.result.pass?'The town wants a vote. Voting begins.':'The town chose to skip.';
+  else if(ph==='vote') t=S.runoff?'Vote again between the tied players.':'Vote now.';
+  else if(ph==='voteResult') t=voteText(S.result);
+  else if(ph==='hostTie') t='The host will decide.';
+  else if(ph==='end') t=S.winner==='town'?'The town wins.':'The Mafia win.';
+  if(t) speak(t);
+}
+
+// ---------- timer ----------
+function left(){ return S && S.ends ? Math.max(0,(S.ends-(Date.now()+offset))/1000) : null; }
+function tick(){
+  const s=left();
+  $('clock').textContent = S&&S.paused ? 'PAUSED' : s==null ? '' : `${Math.floor(Math.ceil(s)/60)}:${String(Math.ceil(s)%60).padStart(2,'0')}`;
+  $('tbar').firstElementChild.style.width = s==null ? '0' : `${Math.min(100,100*s/total)}%`;
+}
+setInterval(tick,250);
+
+// ---------- connect screen ----------
+function connectScreen(msg){
+  S=null; lastSpoken=''; lastQR=''; document.body.className=''; $('stars').hidden=true; $('roomtag').textContent=''; drawVoice(); tick();
+  $('stage').innerHTML=`<div class="connect">
+    <div class="kicker">CrackIt · TV screen</div>
+    <h1 class="title">Night Falls</h1>
+    <p class="sub dim" style="margin:0">Type the room code from the host’s phone.</p>
+    <input id="codeIn" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" value="${esc((qs.get('r')||'').toUpperCase())}">
+    <button class="gold" id="goB">Connect</button>
+    <div class="err" id="err">${esc(msg||'')}</div>
+    <p class="dim" style="max-width:46ch;margin:0">The host makes the room in the Night Falls app, then taps “Show on a TV”. Players play on their own phones. This screen shows the story, timer and votes, and reads the narration aloud.</p>
+  </div>`;
+  const inp=$('codeIn'); inp.focus();
+  inp.onkeydown=e=>{ if(e.key==='Enter') go(); };
+  $('goB').onclick=go;
+}
+function go(){
+  const c=($('codeIn').value||'').trim().toUpperCase();
+  if(!/^[A-Z0-9]{4,6}$/.test(c)){ $('err').textContent='Room codes are 4 to 6 letters or numbers.'; return; }
+  speak(' ');   // a click lets the TV speak later
+  $('err').textContent=''; $('goB').disabled=true; $('goB').textContent='Connecting…';
+  history.replaceState(null,'',location.pathname+'?r='+c);
+  fails=0; link(c);
+}
+
+// ---------- link to the host phone ----------
+function fail(msg){ want=null; clearTimeout(timer); try{ dc&&dc.close(); }catch(e){} dc=null; connectScreen(msg); }
+function link(c){
+  want=c;
+  const open=()=>{
+    const d=peer.connect(PREFIX+c,{serialization:'json',reliable:true}); let ok=false;
+    const t=setTimeout(()=>{ if(!ok){ try{ d.close(); }catch(e){} retry(); } },15000);
+    d.on('open',()=>{ ok=true; clearTimeout(t); dc=d; d.send({tv:1}); });
+    d.on('data',m=>{
+      if(!m || !m.view || want!==c) return;
+      const v=m.view;
+      if(v.closed){ fail('The host closed this room.'); return; }
+      if(v.gone) return;
+      fails=0; offset=v.now-Date.now(); S=v; keepAwake(); render();
+    });
+    d.on('close',()=>{ if(dc===d){ dc=null; retry(); } });
+    d.on('error',()=>{});
+  };
+  if(peer && !peer.destroyed && peer.open) return open();
+  try{ peer && peer.destroy(); }catch(e){}
+  const p=new Peer({debug:0}); peer=p;
+  p.on('open',open);
+  p.on('error',e=>{
+    if(peer!==p || !want) return;
+    if(e.type==='peer-unavailable' && !S){ fail('Room not found. Check the code, and that the host has the game open.'); return; }
+    retry();
+  });
+  p.on('disconnected',()=>{ setTimeout(()=>{ try{ if(!p.destroyed) p.reconnect(); }catch(e){} },1500); });
+}
+function retry(){
+  if(!want) return;
+  fails++;
+  if(!S && fails>=3){ fail('Could not reach that room. Check the code and your internet.'); return; }
+  if(fails===2) toast('Lost the host phone. Reconnecting…');
+  if(fails>=48){ fail('Lost the host phone. Check it still has the game open, then connect again.'); return; }
+  clearTimeout(timer); timer=setTimeout(()=>{ if(want) link(want); },2500);
+}
+
+// ---------- screens ----------
+function lobby(){
+  const t=S.totals||{players:S.players.length,total:0,mafia:0}, host=S.players.find(p=>p.isHost), match=t.total===t.players;
+  if(lastQR!==S.code){ lastQR=S.code; }
+  let q=''; try{ const g=qrcode(0,'M'); g.addData(joinUrl(S.code)); g.make(); q=g.createSvgTag({cellSize:6,margin:0,scalable:true}); }catch(e){}
+  return `<div class="lobby">
+    <section class="glass joinc">
+      <div class="kicker" style="margin:0">Join on your phone</div>
+      <div class="qr">${q}</div>
+      <div class="dim" style="font-weight:700">Scan, or open <span class="url">${esc(appShort)}</span> and type</div>
+      <div class="code">${esc(S.code)}</div>
+    </section>
+    <section>
+      <div class="counts"><div><span class="dim">Players joined</span><b>${t.players}</b></div><div class="${match?'good':'bad'}"><span class="dim">Roles set</span><b>${t.total}</b></div><div><span class="dim">Mafia</span><b class="red-t">${t.mafia}</b></div></div>
+      <div class="plist">${S.players.map(p=>`<div class="pc rise">${avw(p)}<div class="nm">${esc(p.name)}</div><span class="tag">${p.isHost?'host':p.bot?'bot':p.online?'ready':'offline'}</span></div>`).join('')}</div>
+      <p class="wait dim">Waiting for <b style="color:var(--ink)">${esc(host?host.name:'the host')}</b> to start the game.</p>
+    </section></div>`;
+}
+function render(){
+  const ph=S.phase;
+  document.body.classList.toggle('night', ph==='night');
+  document.body.classList.toggle('morning', ph==='morning');
+  $('stars').hidden = ph!=='night';
+  $('roomtag').innerHTML = `${esc(S.cfg.name)} · <b class="gold-t">${esc(S.code)}</b>${S.day?` · Day ${S.day}`:''}`;
+  drawVoice();
+  if(S.ends!==lastEnds){ lastEnds=S.ends; total=Math.max(1,(S.ends-S.now)/1000); }
+  const alive=S.players.filter(p=>p.alive), P=id=>S.players.find(p=>p.id===id)||{name:'?',alive:false};
+  const readyN = `<div class="sub dim"><b class="gold-t">${alive.filter(p=>p.ready).length}</b> of ${alive.length} ready</div>`;
+  let h='';
+  if(ph==='lobby') h=lobby();
+  else if(ph==='rules'){
+    const c=S.cfg;
+    h=`<div class="kicker">${esc(c.name)} · how this game works</div><div class="title" style="font-size:clamp(40px,5vw,72px)">The rules</div>
+      <div class="rules">
+        <div class="glass"><h3>Roles in play</h3><ul>${c.roles.map(r=>`<li><b class="${r.team==='mafia'?'red-t':'gold-t'}">${r.count} × ${esc(r.name)}</b>: ${esc(r.desc)}</li>`).join('')}</ul></div>
+        <div class="glass"><h3>How to win</h3><ul><li><b class="gold-t">Town</b> wins when every Mafia member is out${c.winTown==='surviveDays'?`, or after surviving ${c.surviveDays} days`:''}.</li><li><b class="red-t">Mafia</b> win when ${c.winMafia==='parity'?'they equal or outnumber the town':'everyone else is eliminated'}.</li></ul></div>
+        <div class="glass"><h3>Each round</h3><ul><li>Night: roles act secretly on their phones.${c.mafiaPick==='shared'?' The Mafia make one shared choice.':' Each Mafia votes; most votes wins.'}</li><li>Morning: the TV names only who died.</li><li>Day: discuss${c.allowSkip?', then choose to skip or vote someone out':', then vote someone out'}.</li><li>Votes are ${c.secretVote?'secret':'visible: your face appears on your pick'}. A tie means ${c.tie==='none'?'no elimination':c.tie==='revote'?'a revote':'the host decides'}.</li><li>${c.deadTalk?'Eliminated players may keep talking.':'Eliminated players stay silent.'}${c.abilityUse==='once'?' Special abilities work once per game.':''}</li></ul></div>
+      </div>${readyN.replace('ready','tapped Got it')}`;
+  } else if(ph==='reveal'){
+    h=`<div class="kicker">Roles are in</div><div class="title">Look at your phone</div><p class="sub dim">Hold your screen to see your role. Keep it secret.</p>
+      <div class="grid">${S.players.map(p=>pc(p,{extra:`<span class="tag ${p.seen?'ok':''}">${p.seen?'✓ memorised':'reading…'}</span>`})).join('')}</div>`;
+  } else if(ph==='night'){
+    h=`<div class="moon"></div><div class="kicker">Night ${S.day} · step ${S.step.n} of ${S.step.of} · eyes closed</div>
+      <div class="title">${esc(S.step.name)}, wake up.</div><p class="sub dim">${VERB[S.step.ability]||''}</p>
+      <div class="sleepers">${S.players.map(p=>`<div class="${p.alive?'':'gone'}">${avw(p,{sleep:p.alive,dead:!p.alive})}</div>`).join('')}</div>
+      ${S.cfg.endEarly?`<div class="sub dim" style="font-size:16px">${alive.filter(p=>p.ready).length} of ${alive.length} phones done</div>`:''}`;
+  } else if(ph==='morning'){
+    const dead=S.morning.filter(l=>l.t==='dead'||l.t==='arrest');
+    h=`<div class="sun"></div><div class="kicker">Morning · Day ${S.day}</div>`;
+    if(!dead.length) h+=`<div class="title">No one died tonight.</div><div class="sleepers">${alive.map(p=>avw(p)).join('')}</div>`;
+    else h+=`<div class="spot">${dead.map(l=>{ const p=P(l.id); return `<div>${pc(p,{stamp:`<div class="stamp">${l.t==='arrest'?'ARRESTED':'ELIMINATED'}</div>`})}<div class="sub" style="margin-top:12px">${l.t==='arrest'?`<b>${esc(l.name)}</b> was arrested by Police. <b class="red-t">Mafia.</b>`:`<b>${esc(l.name)}</b> ${esc(l.where||'is dead.')}`} ${l.t==='dead'&&(l.shown||l.team)?`<span class="${l.team==='mafia'?'red-t':'gold-t'}">${esc(reveal(l).replace(l.name+' ',''))}</span>`:''}</div></div>`; }).join('')}</div>`;
+    if(S.morning.some(l=>l.t==='wrong')) h+=`<div><span class="pill">Police caught the wrong person</span></div>`;
+    if(S.report && S.report.length) h+=`<div class="glass report rise"><div class="kicker" style="margin:0 0 .4em">NIGHT REPORT</div>${S.report.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`;
+  } else if(ph==='discussion'){
+    h=`<div class="kicker">Day ${S.day} · discussion · ${S.cfg.deadTalk?'ghosts may talk':'ghosts stay silent'}</div><div class="title">Who do you trust?</div>
+      <div class="grid">${S.players.map(p=>pc(p,{extra:p.alive?`<span class="tag ${p.ready?'ok':''}">${p.ready?'✓ ready to vote':'talking'}</span>`:''})).join('')}</div>`;
+  } else if(ph==='decide'){
+    h=`<div class="kicker">Day ${S.day}</div><div class="title">Skip the round, or vote someone out?</div>
+      <p class="sub dim">Choose on your phone. More than half must pick “Vote out”.</p>
+      <div class="grid">${alive.map(p=>pc(p,{extra:`<span class="tag ${p.ready?'ok':''}">${p.ready?'✓ answered':'thinking…'}</span>`})).join('')}</div>`;
+  } else if(ph==='decideResult'){
+    const r=S.result, w=Math.round(100*r.yes/Math.max(1,r.total));
+    h=`<div class="kicker">The town has decided</div><div class="title">${r.yes} of ${r.total} chose Vote out</div>
+      <div style="width:min(700px,80vw);height:22px;border-radius:11px;background:rgba(244,241,232,.1);margin:3vh auto 0;overflow:hidden;position:relative"><i style="position:absolute;inset:0 auto 0 0;width:${w}%;background:${r.pass?'var(--red)':'var(--dim)'}"></i><i style="position:absolute;left:50%;top:-4px;bottom:-4px;width:3px;background:var(--gold)"></i></div>
+      <p class="sub ${r.pass?'red-t':'dim'}" style="font-weight:800">${r.pass?'Voting begins.':'Round skipped. Night falls again.'}</p>`;
+  } else if(ph==='vote'){
+    const vm=S.voteMap, cands=S.players.filter(p=>S.cands.includes(p.id)), voted=alive.filter(p=>p.ready).length;
+    const chips=id=> vm ? Object.entries(vm).filter(([,t])=>t===id).map(([v])=>{ const q=S.players.find(x=>x.id===v); return q?`<div class="chip" title="${esc(q.name)}">${Avatar.svg(q.avatar,q.color)}</div>`:''; }).join('') : '';
+    const cnt=id=> vm ? Object.values(vm).filter(t=>t===id).length : null;
+    h=`<div class="kicker">${S.runoff?'Run-off vote':'Vote someone out'} · ${S.cfg.secretVote?'secret ballot':'votes are visible'}</div><div class="title" style="font-size:clamp(40px,5vw,80px)">Who leaves town?</div>
+      <div class="grid voteboard">${cands.map(p=>pc(p,{cls: vm&&cnt(p.id)?'hot':'', extra: vm?`<div class="cnt">${cnt(p.id)}</div><div class="chips">${chips(p.id)}</div>`:`<span class="tag ${p.ready?'ok':''}">${p.ready?'✓ voted':'…'}</span>`})).join('')}
+      ${S.cfg.allowSkip&&vm?`<div class="pc skipbox"><div class="nm" style="margin-top:20px">Skip</div><div class="cnt">${cnt('skip')}</div><div class="chips">${chips('skip')}</div></div>`:''}</div>
+      <div class="sub dim"><b class="gold-t">${voted}</b> of ${alive.length} voted</div>`;
+  } else if(ph==='voteResult'){
+    const r=S.result, max=Math.max(0,...r.counts.map(c=>c.n));
+    const chips=id=> r.votes ? Object.entries(r.votes).filter(([,t])=>t===id).map(([v])=>{ const q=S.players.find(x=>x.id===v); return q?`<div class="chip">${Avatar.svg(q.avatar,q.color)}</div>`:''; }).join('') : '';
+    if(r.outcome==='out'){
+      const p=P(r.id);
+      h=`<div class="kicker">${r.hostPick?'The host decided':r.runoff?'Run-off result':'The votes are in'}</div><div class="spot">${pc(p,{stamp:'<div class="stamp">VOTED OUT</div>',extra:`<div class="cnt">${(r.counts.find(c=>c.id===p.id)||{}).n??''}</div>`})}
+        <div style="text-align:left"><div class="title" style="font-size:clamp(40px,5vw,80px)">${esc(r.name)} is out.</div>${r.shown||r.team?`<div class="pill" style="color:${r.team==='mafia'?'var(--red)':'var(--gold)'}">${esc(reveal(r).replace(r.name+' ',''))}</div>`:'<p class="sub dim">Their role stays secret.</p>'}</div></div>`;
+      h+=`<div class="grid">${r.counts.filter(c=>c.id!==r.id).map(c=>{ const q=P(c.id); return `<div class="pc" style="width:120px;--s:56px">${avw(q)}<div class="nm" style="font-size:18px">${esc(c.name)}</div><div class="cnt" style="font-size:30px">${c.n}</div><div class="chips">${chips(c.id)}</div></div>`; }).join('')}</div>`;
+    } else {
+      h=`<div class="kicker">${r.runoff?'Run-off result':'Vote result'}</div>
+        <div class="grid voteboard">${r.counts.map(c=>{ const q=P(c.id); return pc(q,{cls:c.n===max&&max>0?'hot':'',extra:`<div class="cnt">${c.n}</div><div class="chips">${chips(c.id)}</div>`}); }).join('')}</div>
+        <div class="title" style="font-size:clamp(34px,4vw,64px);margin-top:3vh">${esc(voteText(r))}</div>`;
+    }
+  } else if(ph==='hostTie'){
+    h=`<div class="kicker">It's a tie</div><div class="title">The host decides</div><p class="sub dim">The host picks on their phone who leaves, or spares them all.</p>
+      <div class="grid">${S.players.filter(p=>S.cands.includes(p.id)).map(p=>pc(p)).join('')}</div>`;
+  } else if(ph==='end'){
+    const winTeam=S.winner, R=S.roles||{}, win=S.players.filter(p=>R[p.id]&&R[p.id].team===winTeam), lose=S.players.filter(p=>!(R[p.id]&&R[p.id].team===winTeam));
+    h=`<div class="kicker">Game over · ${esc(S.winReason)}</div><div class="title ${winTeam==='mafia'?'red-t':'gold-t'}" style="font-size:clamp(56px,8vw,128px)">${winTeam==='town'?'The town wins':'The Mafia win'}</div>
+      <div class="grid">${win.map(p=>pc({...p,alive:true},{cls:'lead',extra:`<span class="tag ok">winner${p.alive?'':' · fell'}</span>`})).join('')}</div>
+      <div class="grid" style="opacity:.75">${lose.map(p=>pc(p)).join('')}</div>`;
+  }
+  $('stage').innerHTML=h;
+  tick(); narrate();
+}
+
+connectScreen();
+if(qs.get('r')) setTimeout(()=>$('codeIn') && $('codeIn').select(),50);
+}
+</script>
+</body>
+</html>

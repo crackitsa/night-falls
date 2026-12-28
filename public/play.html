@@ -189,7 +189,7 @@ function pc(p,{extra='',cls='',stamp=''}={}){
 }
 const VERB = { kill:'Choose who to eliminate', protect:'Choose who to protect', arrest:'Choose who to catch', investigate:'Choose who to check' };
 const revealTxt = l => l.shown ? `was ${l.shown}` : l.team ? `was ${l.team==='mafia'?'Mafia':'not Mafia'}` : '';
-function speak(t){ if(!voice || !S || !S.me || !S.me.isHost) return; try{ if(!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.rate=.92; u.pitch=.85; speechSynthesis.speak(u);}catch(e){} }
+function speak(t){ if(!voice || !S || !S.me || !S.me.isHost || Host.tvs()) return; /* a connected TV reads the narration instead */ try{ if(!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.rate=.92; u.pitch=.85; speechSynthesis.speak(u);}catch(e){} }
 function narrate(){
   const key=[S.phase,S.day,S.step&&S.step.n,S.runoff,S.result&&S.result.outcome].join('|');
   if(key===lastSpoken) return; lastSpoken=key;
@@ -219,6 +219,7 @@ function openMenu(){
     <button data-m="howto">📖 How to play</button>
     ${inGame&&S.me&&S.me.isHost?`<button data-m="voice">${voice?'🔊 Narrator voice: on':'🔇 Narrator voice: off'}</button>`:''}
     ${inGame?`<button data-m="share">🔗 Share invite link</button>`:''}
+    ${inGame&&S.me&&S.me.isHost?`<button data-m="tv">📺 Show on a TV</button>`:''}
     ${installEvt?`<button data-m="install">📲 Install the app</button>`:''}
     ${inGame?`<button data-m="leave" class="red">Leave this game</button>`:''}
     <p class="note" style="margin-top:8px">Night Falls by CrackIt · ${INFO.online?'online':'local'} version</p></div></div></div>`;
@@ -232,6 +233,24 @@ function confirmBox(title, text, yes, cb){
   $('sheet').innerHTML=`<div class="sheet" data-bg="1"><div class="pane"><div class="pbody" style="padding:20px"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="two" style="grid-template-columns:1fr 1fr"><button data-close="1" style="min-height:54px">Cancel</button><button class="red" data-yes="1" style="min-height:54px">${esc(yes)}</button></div></div></div></div>`;
 }
 const inviteUrl = c => `${location.origin}${location.pathname}?r=${c}`;
+const tvUrl = c => new URL(/play\.html$/.test(location.pathname)?'tvplay.html':'tv', location.href).href.split('?')[0] + '?r=' + c;
+function tvSheet(){
+  sheetOpen='modal';
+  const short=tvUrl(code).replace(/^https?:\/\//,'').split('?')[0];
+  $('sheet').innerHTML=`<div class="sheet" data-bg="1"><div class="pane"><div class="top"><h3>📺 Show on a TV</h3><button data-close="1">Close</button></div><div class="pbody">
+    <p style="margin:0">Put the story, timer and votes on a big screen. Everyone still plays on their own phone, you too.</p>
+    <ol style="padding-left:1.2em;margin:0;line-height:1.7">
+      <li>On the TV’s web browser, or a laptop connected to the TV, open<br><b class="gold-t" style="font-size:19px;word-break:break-all">${esc(short)}</b></li>
+      <li>Type the room code <b class="gold-t" style="font-size:22px;letter-spacing:.08em">${esc(code)}</b> and press Connect.</li></ol>
+    <p class="note" style="margin:0">The TV reads the narration aloud, so this phone stays quiet while a TV is connected. Keep this phone on and the game open.</p>
+    <div id="tvstat" style="text-align:center">${Host.tvs()?'<b class="green-t">📺 TV connected</b>':'<span class="note">No TV connected yet.</span>'}</div>
+    <button data-l="tvlink" style="min-height:50px">🔗 Send the TV link (for a laptop)</button></div></div></div>`;
+}
+async function shareTv(){
+  const url=tvUrl(code);
+  try{ if(navigator.share){ await navigator.share({title:'Night Falls TV',text:'Open this on the screen everyone can see',url}); return; } }catch(e){ if(e && e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(url); toast('TV link copied', true); }catch(e){ prompt('Copy this TV link', url); }
+}
 async function share(){
   const url = inviteUrl(code);
   const text = `Join my Night Falls game. Room code ${code}`;
@@ -446,7 +465,8 @@ function render(){
   if(ph==='lobby'){
     const t=S.totals, host=S.players.find(p=>p.isHost);
     h+=`<div class="box"><div class="k">Invite friends</div><div class="invite"><div style="flex:1"><div class="code">${esc(S.code)}</div><div class="note">Room code · or share the link</div></div></div>
-      <div class="two" style="margin-top:10px"><button data-l="share" style="min-height:50px">🔗 Share invite</button><button data-l="qr" style="min-height:50px">${qrShown?'▦ Hide QR':'▦ Show QR'}</button></div><div id="qrbox"></div></div>
+      <div class="two" style="margin-top:10px"><button data-l="share" style="min-height:50px">🔗 Share invite</button><button data-l="qr" style="min-height:50px">${qrShown?'▦ Hide QR':'▦ Show QR'}</button></div><div id="qrbox"></div>
+      ${me.isHost?`<button data-l="tv" style="width:100%;margin-top:8px;min-height:46px">📺 Show on a TV</button>`:''}</div>
       <div class="row" style="justify-content:space-between"><div class="k">Players (${S.players.length})</div>${me.isHost&&S.bots?`<div class="row"><button data-h="addBots" data-n="1" style="min-height:36px;padding:6px 10px;font-size:13px">+ Bot</button><button data-h="addBots" data-n="4" style="min-height:36px;padding:6px 10px;font-size:13px">+ 4 bots</button></div>`:''}</div>
       <div class="plist">${S.players.map(p=>`<div class="pc">${avw(p)}<div class="nm">${esc(p.name)}</div><span class="tag">${p.id===me.id?'you':p.isHost?'host':p.bot?'bot':p.online?'ready':'offline'}</span>${me.isHost&&!p.isHost?`<button class="x" data-kick="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button>`:''}</div>`).join('')}</div>
       <div class="box"><div class="k" style="margin-bottom:8px">Roles this game</div>${rolesChips(c)}</div>`;
@@ -576,6 +596,7 @@ document.addEventListener('click', async e=>{
     if(d.m==='howto'){ if(S){ sheetOpen='modal'; $('sheet').innerHTML=`<div class="sheet" data-bg="1"><div class="pane"><div class="top"><h3>Rules of this game</h3><button data-close="1">Close</button></div><div class="pbody">${rulesBox(S.cfg)}</div></div></div>`; } else howto(); }
     else if(d.m==='voice'){ voice=!voice; store.setItem('nf_voice',voice?'1':'0'); toast(voice?'Narrator voice on':'Narrator voice off',true); if(!voice) try{speechSynthesis.cancel();}catch(e){} }
     else if(d.m==='share') share();
+    else if(d.m==='tv') tvSheet();
     else if(d.m==='install' && installEvt){ installEvt.prompt(); installEvt=null; }
     else if(d.m==='leave') leaveAsk();
     return; }
@@ -593,6 +614,8 @@ document.addEventListener('click', async e=>{
   if(d.x==='addRole'){ C.roles.push({key:'c'+Date.now(),custom:true,name:'',desc:'',team:'town',ability:'none',count:1,on:true}); renderPanel(); sendCfg(true); setTimeout(()=>{ const p=$('panel'); p&&p.scrollTo({top:p.scrollHeight,behavior:'smooth'}); },60); return; }
   if(d.x==='balance'){ await hostAct('balance'); setTimeout(()=>{ C=clone(S.fullCfg); renderPanel(); toast('Mafia count balanced for '+Math.max(5,S.players.length)+' players',true); },300); return; }
   if(d.l==='share'){ share(); return; }
+  if(d.l==='tv'){ tvSheet(); return; }
+  if(d.l==='tvlink'){ shareTv(); return; }
   if(d.l==='qr'){ qrShown=!qrShown; b.textContent=qrShown?'▦ Hide QR':'▦ Show QR'; drawQR(); return; }
   if(d.l==='setup'){ openSetup(); return; }
   if(d.l==='end'){ confirmBox('End this game?','Everyone goes back to the lobby. Roles are dealt again next game.','End game',()=>hostAct('lobby')); return; }
@@ -693,6 +716,7 @@ function handle(pathName, b){
 
 const Host = {
   code:null, peer:null, links:new Set(), local:null,
+  tvs(){ const r=E.rooms.get(Host.code); return r ? [...r.conns].filter(c=>c.tv).length : 0; },
   // Claim the network name for this room code. If it's taken (another room, or our own old page still closing), retry or fail.
   claim(code, retries){
     return new Promise((ok,bad)=>{
@@ -729,7 +753,12 @@ const Host = {
     dc.on('data',m=>{
       if(!m || typeof m!=='object') return;
       const r=E.rooms.get(Host.code); if(!r) return;
-      if(m.hello){
+      if(m.tv){   // a TV / big screen: it gets the public view only (no roles, no host keys)
+        link.tv=true;
+        link.send=v=>{ if(!dc.open) return; if(v && v.roles && v.phase!=='end') v={...v,roles:null}; if(v) v={...v,hostUrl:null}; dc.send({view:v}); };
+        if(!r.conns.has(link)){ r.conns.add(link); toast('📺 TV connected',true); const st=$('tvstat'); if(st) st.innerHTML='<b class="green-t">📺 TV connected</b>'; }
+        E.push(r);
+      } else if(m.hello){
         const pl=r.players.find(x=>x.token && x.token===m.hello);
         if(!pl){ dc.send({view:{gone:true}}); return; }
         if(link.pid!==pl.id){ link.pid=pl.id; pl.conns++; }

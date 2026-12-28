@@ -503,9 +503,9 @@ function push(r) {
 // Browser version of push(): each connection is { pid, send(view) }.
 function push(r) {
   r.touched = Date.now();
-  for (const c of r.conns) { const p = c.pid && P(r, c.pid); try { c.send(c.pid && !p ? { gone: true } : phoneView(r, p)); } catch (e) {} }
+  for (const c of r.conns) { const p = c.pid && P(r, c.pid); try { c.send(c.tv ? tvView(r) : c.pid && !p ? { gone: true } : phoneView(r, p)); } catch (e) {} }
   if (window.NFEngine.onPush) window.NFEngine.onPush(r);
 }
-window.NFEngine = { rooms, newRoom, act, host, phoneView, push, P, str, int, AVATARS, COLORS, newToken, BOTS,
+window.NFEngine = { rooms, newRoom, act, host, phoneView, tvView, push, P, str, int, AVATARS, COLORS, newToken, BOTS,
   go, runNext, reveal, startNight, nightStep, dawn, discussion, decide, decideEnd, vote, voteEnd, afterDay, end, spareAll, alive };
 })();

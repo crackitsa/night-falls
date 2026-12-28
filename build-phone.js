@@ -21,10 +21,10 @@ ${src.slice(a, b)}
 // Browser version of push(): each connection is { pid, send(view) }.
 function push(r) {
   r.touched = Date.now();
-  for (const c of r.conns) { const p = c.pid && P(r, c.pid); try { c.send(c.pid && !p ? { gone: true } : phoneView(r, p)); } catch (e) {} }
+  for (const c of r.conns) { const p = c.pid && P(r, c.pid); try { c.send(c.tv ? tvView(r) : c.pid && !p ? { gone: true } : phoneView(r, p)); } catch (e) {} }
   if (window.NFEngine.onPush) window.NFEngine.onPush(r);
 }
-window.NFEngine = { rooms, newRoom, act, host, phoneView, push, P, str, int, AVATARS, COLORS, newToken, BOTS,
+window.NFEngine = { rooms, newRoom, act, host, phoneView, tvView, push, P, str, int, AVATARS, COLORS, newToken, BOTS,
   go, runNext, reveal, startNight, nightStep, dawn, discussion, decide, decideEnd, vote, voteEnd, afterDay, end, spareAll, alive };
 })();
 `;
@@ -47,11 +47,13 @@ if (out) {
   const files = ['style.css', 'avatars.js', 'qrcode.js', 'peerjs.min.js', 'engine.js', 'unlock.js', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
   for (const f of files) fs.copyFileSync(path.join(PUB, f), path.join(dir, f));
   fs.copyFileSync(path.join(PUB, 'play.html'), path.join(dir, 'index.html'));
+  fs.copyFileSync(path.join(PUB, 'tvplay.html'), path.join(dir, 'tv.html'));
   fs.writeFileSync(path.join(dir, 'manifest.webmanifest'), JSON.stringify({
     name: 'Night Falls', short_name: 'Night Falls', description: 'A CrackIt party game of secret roles. Phones only.',
     start_url: './', scope: './', display: 'standalone', background_color: '#101B2D', theme_color: '#101B2D',
     icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }, { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' }]
   }, null, 2));
+  files.push('tv.html');   // copied above; cached too
   const ver = crypto.createHash('sha1').update(files.concat('index.html').map(f => fs.readFileSync(path.join(dir, f))).join('')).digest('hex').slice(0, 8);
   fs.writeFileSync(path.join(dir, 'sw.js'), `// Night Falls offline cache. Network first, cache as fallback.
 const CACHE = 'nightfalls-${ver}';
