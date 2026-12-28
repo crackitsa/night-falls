@@ -224,7 +224,7 @@ function lobby(){
     </section>
     <section>
       <div class="counts"><div><span class="dim">Players joined</span><b>${t.players}</b></div><div class="${match?'good':'bad'}"><span class="dim">Roles set</span><b>${t.total}</b></div><div><span class="dim">Mafia</span><b class="red-t">${t.mafia}</b></div></div>
-      <div class="plist">${S.players.map(p=>`<div class="pc rise">${avw(p)}<div class="nm">${esc(p.name)}</div><span class="tag">${p.isHost?'host':p.bot?'bot':p.online?'ready':'offline'}</span></div>`).join('')}</div>
+      <div class="plist">${S.players.map(p=>`<div class="pc">${avw(p)}<div class="nm">${esc(p.name)}</div><span class="tag">${p.isHost?'host':p.bot?'bot':p.online?'ready':'offline'}</span></div>`).join('')}</div>
       <p class="wait dim">Waiting for <b style="color:var(--ink)">${esc(host?host.name:'the host')}</b> to start the game.</p>
     </section></div>`;
 }
