@@ -1,1 +1,83 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="b" cx="30%" cy="10%" r="110%"><stop offset="0" stop-color="#22385A"/><stop offset=".5" stop-color="#101B2D"/><stop offset="1" stop-color="#080F1A"/></radialGradient><radialGradient id="m" cx="38%" cy="38%" r="70%"><stop offset="0" stop-color="#FFF8E6"/><stop offset=".6" stop-color="#E6C774"/><stop offset="1" stop-color="#C9A145"/></radialGradient></defs><rect width="512" height="512" rx="112" fill="url(#b)"/><circle cx="256" cy="226" r="128" fill="url(#m)"/><circle cx="316" cy="188" r="112" fill="#101B2D"/><circle cx="120" cy="120" r="5" fill="#F4F1E8" opacity=".8"/><circle cx="410" cy="96" r="4" fill="#F4F1E8" opacity=".7"/><circle cx="420" cy="300" r="3" fill="#F4F1E8" opacity=".6"/><circle cx="90" cy="300" r="3" fill="#F4F1E8" opacity=".6"/><text x="256" y="440" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,Impact,sans-serif" font-weight="800" font-size="76" letter-spacing="6" fill="#F4F1E8">NIGHT <tspan fill="#D7B35A">FALLS</tspan></text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="sky" cx="46%" cy="36%" r="78%">
+      <stop offset="0" stop-color="#2B4472"/>
+      <stop offset=".5" stop-color="#15243D"/>
+      <stop offset="1" stop-color="#060B15"/>
+    </radialGradient>
+    <linearGradient id="gold" x1=".15" y1=".1" x2=".85" y2=".95">
+      <stop offset="0" stop-color="#FFF0BE"/>
+      <stop offset=".35" stop-color="#EBC872"/>
+      <stop offset=".75" stop-color="#C89A3E"/>
+      <stop offset="1" stop-color="#9A6D24"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset=".5" stop-color="#E8C46A" stop-opacity=".38"/>
+      <stop offset=".75" stop-color="#D7B35A" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#D7B35A" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="cres">
+      <circle cx="232" cy="196" r="122" fill="#fff"/>
+      <circle cx="292" cy="160" r="108" fill="#000"/>
+    </mask>
+    <mask id="halo"><rect width="512" height="512" fill="#fff"/><circle cx="292" cy="160" r="104" fill="#000"/></mask>
+    <linearGradient id="town" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0C1626"/>
+      <stop offset="1" stop-color="#03060C"/>
+    </linearGradient>
+    <radialGradient id="redglow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FF6A55" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#C8463C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vig" cx="50%" cy="45%" r="72%">
+      <stop offset=".6" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".45"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#sky)"/>
+
+  <!-- stars -->
+  <g fill="#F4F1E8">
+    <circle cx="398" cy="96" r="3.2" opacity=".95"/>
+    <circle cx="438" cy="168" r="2" opacity=".7"/>
+    <circle cx="364" cy="232" r="1.8" opacity=".55"/>
+    <circle cx="86" cy="118" r="2.4" opacity=".8"/>
+    <circle cx="128" cy="62" r="1.6" opacity=".6"/>
+    <circle cx="452" cy="286" r="1.6" opacity=".5"/>
+    <circle cx="70" cy="236" r="1.5" opacity=".45"/>
+    <path d="M398 80 L400.5 93.5 L414 96 L400.5 98.5 L398 112 L395.5 98.5 L382 96 L395.5 93.5 Z" opacity=".9"/>
+  </g>
+
+  <!-- moon -->
+  <circle cx="186" cy="250" r="165" fill="url(#glow)"/>
+  <circle cx="232" cy="196" r="122" fill="url(#gold)" mask="url(#cres)"/>
+
+  <!-- town skyline with clock tower -->
+  <path fill="url(#town)" stroke="#33507F" stroke-opacity=".55" stroke-width="2" d="
+    M-4 516 L-4 398 L34 366 L72 398 L72 418 L132 418 L132 330 L150 330
+    L150 292 L176 246 L202 292 L202 330 L220 330 L220 402 L256 372 L292 402
+    L292 430 L346 430 L346 388 L384 356 L422 388 L422 412 L516 412 L516 516 Z"/>
+
+  <!-- clock face -->
+  <circle cx="176" cy="318" r="17" fill="#E2BC62"/>
+  <circle cx="176" cy="318" r="17" fill="none" stroke="#9A6D24" stroke-width="2.5"/>
+  <path d="M176 318 L176 306 M176 318 L185 322" stroke="#1A2438" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- windows -->
+  <g fill="#E9C46A">
+    <rect x="22" y="420" width="12" height="16" rx="1.5" opacity=".9"/>
+    <rect x="44" y="452" width="12" height="16" rx="1.5" opacity=".55"/>
+    <rect x="94" y="440" width="12" height="16" rx="1.5" opacity=".75"/>
+    <path d="M168 392 L168 374 A8 8 0 0 1 184 374 L184 392 Z" opacity=".7"/>
+    <rect x="236" y="424" width="12" height="16" rx="1.5" opacity=".85"/>
+    <rect x="310" y="452" width="12" height="16" rx="1.5" opacity=".6"/>
+    <rect x="392" y="440" width="12" height="16" rx="1.5" opacity=".8"/>
+    <rect x="452" y="436" width="12" height="16" rx="1.5" opacity=".5"/>
+  </g>
+  <!-- the one window that matters -->
+  <circle cx="370" cy="420" r="26" fill="url(#redglow)"/>
+  <rect x="363" y="410" width="14" height="19" rx="1.5" fill="#E2543F"/>
+
+  <rect width="512" height="512" fill="url(#vig)"/>
+</svg>

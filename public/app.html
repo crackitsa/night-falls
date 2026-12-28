@@ -75,7 +75,8 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14p
 .sheet>.pane{width:100%;max-width:640px;max-height:92vh;display:flex;flex-direction:column;background:#0E1828;border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;animation:up .28s ease both;padding-bottom:env(safe-area-inset-bottom)}
 @keyframes up{0%{transform:translateY(40px)}100%{transform:none}}
 .sheet .top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 6px}
-.tabs{display:flex;gap:6px;padding:6px 12px;overflow-x:auto}
+.tabs{display:flex;gap:6px;padding:6px 12px 8px;overflow-x:auto;overflow-y:hidden;flex-shrink:0;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.sheet .top,#sum{flex-shrink:0}
 .tabs button{flex:1;font-size:14px;padding:9px 8px;min-height:40px;white-space:nowrap}
 .tabs button.on{background:var(--glass2)}
 .pbody{flex:1;overflow:auto;padding:8px 16px 16px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
@@ -244,7 +245,7 @@ function openSetup(){ sheetOpen='setup'; C=clone(S.fullCfg); $('sheet').innerHTM
   <div id="sum" style="padding:4px 16px"></div><div class="pbody" id="panel"></div></div></div>`;
   const pnl=$('panel'); ['click','input','change'].forEach(ev=>pnl.addEventListener(ev,onPanel));
   renderPanel(); setupSummary(); }
-function setupSummary(){ const el=$('sum'); if(!el||!S||!S.totals) return; const t=S.totals; el.innerHTML=`<div class="wrap"><span class="chipr">${t.players} players</span><span class="chipr" style="color:${t.total===t.players?'var(--green)':'var(--red)'}">${t.total} roles</span><span class="chipr m">${t.mafia} Mafia</span></div>`; const ca=$('civauto'); if(ca) ca.textContent=t.civ; }
+function setupSummary(){ const el=$('sum'); if(!el||!S||!S.totals) return; const t=S.totals; el.innerHTML=`<div class="wrap"><span class="chipr">${t.players} player${t.players===1?'':'s'}</span><span class="chipr" style="color:${t.total===t.players?'var(--green)':'var(--red)'}">${t.total} role${t.total===1?'':'s'}</span><span class="chipr m">${t.mafia} Mafia</span></div>`; const ca=$('civauto'); if(ca) ca.textContent=t.civ; }
 function renderPanel(){
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   let h='';
