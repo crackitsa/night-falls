@@ -645,7 +645,7 @@ server.on('request', req => {   // log each new device once, to help with connec
 server.on('listening', () => {
   if (ONLINE) { console.log(`Night Falls online at ${PUBLIC_URL} (port ${PORT}). Unlock codes: ${UNLOCK.size}. Bots: ${BOTS ? 'on' : 'off'}.`); return; }
   const ip = lanIPs()[0];
-  // Also answer on 3737 so older links (â€¦:3737) keep working.
+  // Also answer on 3737 so older links (...:3737) keep working.
   if (PORT === 80) { const alt = http.createServer((q, s) => server.emit('request', q, s)); alt.on('error', () => {}); alt.listen(3737, '0.0.0.0'); }
   console.log('\n  NIGHT FALLS prototype is running.\n');
   if (ip) {
