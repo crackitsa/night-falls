@@ -64,6 +64,18 @@ body.morning{background:linear-gradient(180deg,#2A3D63 0%,#6B4A5E 55%,#C77B4F 10
 .voteboard .pc{width:clamp(130px,11.5vw,180px)}
 .skipbox{width:clamp(130px,11.5vw,180px);border-style:dashed!important}
 @media (max-width:800px){ .lobby{grid-template-columns:1fr} }
+/* everything fits on one TV screen: fit() lowers --k until nothing overflows (a TV can't scroll) */
+#stage{--k:1}
+.grid{gap:calc(14px*var(--k));margin-top:calc(3vh*var(--k))}
+.grid .pc{width:calc(clamp(120px,11vw,170px)*var(--k));--s:calc(84px*var(--k));padding:calc(14px*var(--k)) 8px calc(12px*var(--k));gap:calc(8px*var(--k))}
+.grid .pc .nm{font-size:calc(clamp(18px,1.8vw,26px)*var(--k))}
+.voteboard .pc,.skipbox{width:calc(clamp(130px,11.5vw,180px)*var(--k))}
+.spot .pc{width:calc(clamp(220px,20vw,300px)*var(--k));--s:calc(clamp(150px,13vw,210px)*var(--k));padding:calc(22px*var(--k))}
+.sleepers .avw{width:calc(clamp(54px,5vw,78px)*var(--k))}
+.moon{width:calc(min(16vh,130px)*var(--k))}.sun{width:calc(min(18vh,150px)*var(--k))}
+.plist{grid-template-columns:repeat(auto-fill,minmax(calc(110px*var(--k)),1fr));gap:calc(12px*var(--k))}.plist .pc{--s:calc(66px*var(--k));padding:calc(12px*var(--k)) 6px}
+.qr{width:calc(clamp(170px,19vw,290px)*var(--k))}.joinc{gap:calc(14px*var(--k))}
+.still .rise,.still .stamp,.still .chip{animation:none}
 </style>
 </head>
 <body>
@@ -106,9 +118,38 @@ function pc(p, {extra='', cls='', opts={}, stamp=''}={}) {
 }
 
 // ---------- narration ----------
-function speak(t){ if(!voice) return; try{ if(!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.rate=.92; u.pitch=.85; speechSynthesis.speak(u);}catch(e){} }
-function drawVoice(){ const b=$('voiceB'); b.hidden=!S; b.textContent=voice?'🔊 Voice on':'🔇 Voice off'; }
-$('voiceB').onclick=()=>{ voice=!voice; localStorage.setItem('nf_tvvoice',voice?'1':'0'); if(!voice) try{speechSynthesis.cancel();}catch(e){} drawVoice(); };
+// ---------- narrator voice ----------
+// Picks an English voice once the list has loaded (it loads late on many TVs), keeps a reference to the line
+// (Chrome drops lines that get garbage-collected), waits a moment after cancel() (Chrome drops a line spoken
+// straight after it), and reports whether this browser really speaks: TTS.ok true / false, TTS.why the reason.
+const TTS={ ok:null, why:'', v:null, u:null, cb:null, has:'speechSynthesis' in window,
+  pick(){ try{ const L=speechSynthesis.getVoices()||[], en=L.filter(x=>/^en/i.test(x.lang)); TTS.v=en.find(x=>/GB/i.test(x.lang)&&x.localService)||en.find(x=>x.localService)||en.find(x=>/GB/i.test(x.lang))||en[0]||L.find(x=>x.default)||L[0]||null; }catch(e){} },
+  say(t){
+    if(!TTS.has){ TTS.set(false,'unsupported'); return; }
+    try{
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(t); TTS.u=u; let started=false;
+      if(!TTS.v) TTS.pick(); if(TTS.v){ u.voice=TTS.v; u.lang=TTS.v.lang; } else u.lang='en-GB';
+      u.rate=.92; u.pitch=.85;
+      u.onstart=()=>{ started=true; TTS.set(true); };
+      u.onerror=e=>{ if(e.error==='interrupted'||e.error==='canceled') return; TTS.set(false,e.error||'error'); };
+      setTimeout(()=>{ try{ if(TTS.u!==u) return; speechSynthesis.resume(); speechSynthesis.speak(u); }catch(e){ TTS.set(false,'error'); } },120);
+      setTimeout(()=>{ if(TTS.u===u && !started && !speechSynthesis.speaking && TTS.ok!==false) TTS.set(false,'silent'); },4500);
+    }catch(e){ TTS.set(false,'error'); }
+  },
+  stop(){ TTS.u=null; try{ speechSynthesis.cancel(); }catch(e){} },
+  set(v,why){ const w=why||''; if(TTS.ok===v && TTS.why===w) return; TTS.ok=v; TTS.why=w; if(TTS.cb) TTS.cb(v,w); }
+};
+if(TTS.has){ TTS.pick(); try{ speechSynthesis.addEventListener('voiceschanged',TTS.pick); }catch(e){ speechSynthesis.onvoiceschanged=TTS.pick; } }
+function speak(t){ if(!voice) return; TTS.say(t); }
+const needTap = () => voice && TTS.ok!==true && (TTS.ok===null || TTS.why==='not-allowed');   // the browser waits for a click or key press first
+const noVoice = () => voice && TTS.ok===false && TTS.why!=='not-allowed';
+function drawVoice(){ const b=$('voiceB'); b.hidden=!S; b.className=needTap()?'gold':''; b.textContent=!voice?'🔇 Voice off':noVoice()?'🔇 No voice on this TV':needTap()?'🔈 Press to start the narrator':'🔊 Voice on'; }
+function tellHost(){ try{ if(dc && dc.open) dc.send({tv:1, voice:!!(voice && TTS.ok===true)}); }catch(e){} }
+TTS.cb=(v,why)=>{ drawVoice(); tellHost(); if(v===false && why!=='not-allowed' && voice) toast('This TV browser has no narrator voice. The host phone reads the story instead.'); };
+// any click or remote key press unlocks the voice
+for(const ev of ['pointerdown','keydown']) document.addEventListener(ev,e=>{ if(e.target && e.target.id==='voiceB') return; if(needTap()) TTS.say('Narrator on.'); },true);
+$('voiceB').onclick=()=>{ if(needTap()||noVoice()){ TTS.say('Narrator on.'); return; } voice=!voice; localStorage.setItem('nf_tvvoice',voice?'1':'0'); if(voice) TTS.say('Narrator on.'); else TTS.stop(); drawVoice(); tellHost(); };
 const VERB = { kill:'Choose who to eliminate.', protect:'Choose who to protect.', arrest:'Choose who to catch.', investigate:'Choose who to check.' };
 const reveal = l => l.shown ? `${l.name} was ${l.shown}.` : l.team ? `${l.name} was ${l.team==='mafia'?'Mafia':'not Mafia'}.` : '';
 function morningText(l){ return l.t==='dead'?`${l.name} is dead. ${reveal(l)}`:l.t==='quiet'?'No one died tonight.':l.t==='arrest'?`Police arrested ${l.name}. ${l.name} was Mafia.`:'Police caught the wrong person.'; }
@@ -166,7 +207,7 @@ function connectScreen(msg){
 function go(){
   const c=($('codeIn').value||'').trim().toUpperCase();
   if(!/^[A-Z0-9]{4,6}$/.test(c)){ $('err').textContent='Room codes are 4 to 6 letters or numbers.'; return; }
-  speak(' ');   // a click lets the TV speak later
+  if(voice && TTS.ok!==true) TTS.say('Narrator on.');   // this click unlocks the TV's voice
   $('err').textContent=''; $('goB').disabled=true; $('goB').textContent='Connecting…';
   history.replaceState(null,'',location.pathname+'?r='+c);
   fails=0; link(c);
@@ -179,7 +220,7 @@ function link(c){
   const open=()=>{
     const d=peer.connect(PREFIX+c,{serialization:'json',reliable:true}); let ok=false;
     const t=setTimeout(()=>{ if(!ok){ try{ d.close(); }catch(e){} retry(); } },15000);
-    d.on('open',()=>{ ok=true; clearTimeout(t); dc=d; d.send({tv:1}); });
+    d.on('open',()=>{ ok=true; clearTimeout(t); dc=d; d.send({tv:1, voice:!!(voice && TTS.ok===true)}); drawVoice(); });
     d.on('data',m=>{
       if(!m || !m.view || want!==c) return;
       const v=m.view;
@@ -228,6 +269,10 @@ function lobby(){
       <p class="wait dim">Waiting for <b style="color:var(--ink)">${esc(host?host.name:'the host')}</b> to start the game.</p>
     </section></div>`;
 }
+// TV: shrink the cards until the whole screen fits (no scrolling on a TV)
+function fit(){ const st=$('stage'); if(!st) return; const K=[1,.88,.77,.68,.6,.53,.47]; let i=0; st.style.setProperty('--k',K[0]); while(st.scrollHeight>st.clientHeight+2 && ++i<K.length) st.style.setProperty('--k',K[i]); }
+addEventListener('resize',()=>fit());
+function settle(){ const ak=S?[S.phase,S.day,S.step&&S.step.n,S.runoff].join('|'):''; document.body.classList.toggle('still', ak===settle.ak); settle.ak=ak; fit(); }   // entry animations only on a new screen
 function render(){
   const ph=S.phase;
   document.body.classList.toggle('night', ph==='night');
@@ -245,7 +290,7 @@ function render(){
     h=`<div class="kicker">${esc(c.name)} · how this game works</div><div class="title" style="font-size:clamp(40px,5vw,72px)">The rules</div>
       <div class="rules">
         <div class="glass"><h3>Roles in play</h3><ul>${c.roles.map(r=>`<li><b class="${r.team==='mafia'?'red-t':'gold-t'}">${r.count} × ${esc(r.name)}</b>: ${esc(r.desc)}</li>`).join('')}</ul></div>
-        <div class="glass"><h3>How to win</h3><ul><li><b class="gold-t">Town</b> wins when every Mafia member is out${c.winTown==='surviveDays'?`, or after surviving ${c.surviveDays} days`:''}.</li><li><b class="red-t">Mafia</b> win when ${c.winMafia==='parity'?'they equal or outnumber the town':'everyone else is eliminated'}.</li></ul></div>
+        <div class="glass"><h3>How to win</h3><ul><li><b class="gold-t">Town</b> wins when every Mafia member is out${c.winTown==='surviveDays'?`, or after surviving ${c.surviveDays} day${c.surviveDays===1?'':'s'}`:''}.</li><li><b class="red-t">Mafia</b> win when ${c.winMafia==='parity'?'they equal or outnumber the town':'everyone else is eliminated'}.</li></ul></div>
         <div class="glass"><h3>Each round</h3><ul><li>Night: roles act secretly on their phones.${c.mafiaPick==='shared'?' The Mafia make one shared choice.':' Each Mafia votes; most votes wins.'}</li><li>Morning: the TV names only who died.</li><li>Day: discuss${c.allowSkip?', then choose to skip or vote someone out':', then vote someone out'}.</li><li>Votes are ${c.secretVote?'secret':'visible: your face appears on your pick'}. A tie means ${c.tie==='none'?'no elimination':c.tie==='revote'?'a revote':'the host decides'}.</li><li>${c.deadTalk?'Eliminated players may keep talking.':'Eliminated players stay silent.'}${c.abilityUse==='once'?' Special abilities work once per game.':''}</li></ul></div>
       </div>${readyN.replace('ready','tapped Got it')}`;
   } else if(ph==='reveal'){
@@ -293,7 +338,7 @@ function render(){
       h+=`<div class="grid">${r.counts.filter(c=>c.id!==r.id).map(c=>{ const q=P(c.id); return `<div class="pc" style="width:120px;--s:56px">${avw(q)}<div class="nm" style="font-size:18px">${esc(c.name)}</div><div class="cnt" style="font-size:30px">${c.n}</div><div class="chips">${chips(c.id)}</div></div>`; }).join('')}</div>`;
     } else {
       h=`<div class="kicker">${r.runoff?'Run-off result':'Vote result'}</div>
-        <div class="grid voteboard">${r.counts.map(c=>{ const q=P(c.id); return pc(q,{cls:c.n===max&&max>0?'hot':'',extra:`<div class="cnt">${c.n}</div><div class="chips">${chips(c.id)}</div>`}); }).join('')}</div>
+        <div class="grid voteboard">${r.counts.map(c=>{ const q=P(c.id); return pc(q,{cls:c.n===max&&max>0?'hot':'',extra:`<div class="cnt">${c.n}</div><div class="chips">${chips(c.id)}</div>`}); }).join('')}${r.skips?`<div class="pc skipbox"><div class="nm" style="margin-top:20px">Skip</div><div class="cnt">${r.skips}</div></div>`:''}</div>
         <div class="title" style="font-size:clamp(34px,4vw,64px);margin-top:3vh">${esc(voteText(r))}</div>`;
     }
   } else if(ph==='hostTie'){
@@ -305,12 +350,12 @@ function render(){
       <div class="grid">${win.map(p=>pc({...p,alive:true},{cls:'lead',extra:`<span class="tag ok">winner${p.alive?'':' · fell'}</span>`})).join('')}</div>
       <div class="grid" style="opacity:.75">${lose.map(p=>pc(p)).join('')}</div>`;
   }
-  $('stage').innerHTML=h;
+  $('stage').innerHTML=h; settle();
   tick(); narrate();
 }
 
 connectScreen();
-if(qs.get('r')) setTimeout(()=>$('codeIn') && $('codeIn').select(),50);
+if(/^[A-Za-z0-9]{4,6}$/.test(qs.get('r')||'')) setTimeout(go,50);   // reopened or reloaded TV page: reconnect by itself
 }
 </script>
 </body>

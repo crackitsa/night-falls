@@ -89,7 +89,7 @@ function roleTotals(r) {
   const nonCiv = active.filter(x => x.key !== 'civilian').reduce((s, x) => s + x.count, 0);
   const civ = c.fillCivilians ? Math.max(0, n - nonCiv) : (c.roles.find(x => x.key === 'civilian' && x.on) || { count: 0 }).count;
   const mafia = active.filter(x => x.team === 'mafia').reduce((s, x) => s + x.count, 0);
-  return { nonCiv, civ, total: nonCiv + civ, mafia, players: n };
+  return { nonCiv, civ, total: nonCiv + civ, mafia, players: n, usualMafia: autoMafia(Math.max(5, n)) };
 }
 function validate(r) {
   const c = r.cfg, t = roleTotals(r), out = [];
@@ -222,7 +222,8 @@ function dawn(r) {
     if (seenRoles.has(s.key)) continue; seenRoles.add(s.key);
     const did = actors.filter(a => a.p.role === s.key);
     // skip roles with nobody alive, or whose once-only power was spent on an earlier night
-    const holders = r.players.filter(p => p.alive && p.role === s.key && (!(c.abilityUse === 'once' && p.used) || did.some(a => a.p.id === p.id)));
+    // (a dead holder still gets a line unless roles are shown on elimination, or the missing line would give their role away)
+    const holders = r.players.filter(p => (p.alive || c.reveal !== 'role') && p.role === s.key && (!(c.abilityUse === 'once' && p.used) || did.some(a => a.p.id === p.id)));
     if (!holders.length) continue;
     if (s.ability === 'protect') {
       if (!did.length) report.push(`The ${s.name} stayed home tonight.`);
@@ -258,12 +259,15 @@ function decideEnd(r) {
 }
 function vote(r, cands, runoff) { r.votes = {}; r.cands = cands; r.runoff = runoff; r.result = null; go(r, 'vote', T(r, runoff ? 'runoff' : 'vote'), () => voteEnd(r)); }
 function voteEnd(r) {
+  r.cands = r.cands.filter(id => { const q = P(r, id); return q && q.alive; });   // someone may have left mid-vote
   const counts = {}; r.cands.forEach(c => counts[c] = 0);
   for (const v of alive(r)) { const t = r.votes[v.id]; if (t && t in counts) counts[t]++; }
   const max = Math.max(0, ...Object.values(counts)), tops = r.cands.filter(c => counts[c] === max);
-  const res = { kind: 'vote', counts: r.cands.map(c => ({ id: c, name: P(r, c).name, n: counts[c] })), runoff: r.runoff, votes: r.cfg.secretVote ? null : { ...r.votes } };
+  const skips = r.cfg.allowSkip ? alive(r).filter(v => r.votes[v.id] === 'skip').length : 0;
+  const res = { kind: 'vote', counts: r.cands.map(c => ({ id: c, name: P(r, c).name, n: counts[c] })), skips, runoff: r.runoff, votes: r.cfg.secretVote ? null : { ...r.votes } };
   let next;
-  if (max === 0) { res.outcome = 'none'; res.text = 'No votes against anyone. No one is out.'; next = () => afterDay(r); }
+  if (max > 0 && skips >= max) { res.outcome = 'none'; res.text = `${skips} voted to skip. No one is out.`; next = () => afterDay(r); }
+  else if (max === 0) { res.outcome = 'none'; res.text = 'No votes against anyone. No one is out.'; next = () => afterDay(r); }
   else if (tops.length > 1) {
     const t = r.cfg.tie;
     if (t === 'revote' && !r.runoff) { res.outcome = 'tie'; res.tied = tops.map(id => P(r, id).name); next = () => vote(r, tops, true); }
@@ -280,7 +284,7 @@ function eliminate(r, res, id) {
   return () => r.winner ? end(r) : afterDay(r);
 }
 function afterDay(r) {
-  if (!r.winner && r.cfg.winTown === 'surviveDays' && r.day >= r.cfg.surviveDays) { r.winner = 'town'; r.winReason = `The town survived ${r.cfg.surviveDays} days.`; return end(r); }
+  if (!r.winner && r.cfg.winTown === 'surviveDays' && r.day >= r.cfg.surviveDays) { r.winner = 'town'; r.winReason = `The town survived ${r.cfg.surviveDays} day${r.cfg.surviveDays === 1 ? "" : "s"}.`; return end(r); }
   startNight(r);
 }
 function end(r) { go(r, 'end', 0); }
@@ -290,7 +294,8 @@ function spareAll(r) {   // host tie: nobody leaves (also used when the host doe
 }
 function backToLobby(r) {
   clearTimeout(r.timer); r.next = null;
-  r.players.forEach(p => Object.assign(p, { role: null, team: null, alive: true, seen: false, used: false, log: [] }));
+  r.players = r.players.filter(p => p.bot || p.token);   // phones that left mid-game
+  r.players.forEach(p => Object.assign(p, { role: null, team: null, alive: true, left: false, seen: false, used: false, log: [] }));
   r.day = 0; r.winner = null; r.result = null; r.morning = []; r.report = [];
   go(r, 'lobby', 0);
 }
@@ -300,7 +305,11 @@ function act(r, p, a) {
   if (!p) return 'Unknown player';
   const ph = r.phase, c = r.cfg;
   if (a.type === 'leave') {
-    if (ph !== 'lobby' && ph !== 'end') { p.token = null; push(r); return null; }   // mid-game: just disconnect this phone
+    if (ph !== 'lobby' && ph !== 'end') {   // mid-game: this phone is out for good (no longer counts as alive)
+      p.token = null; p.conns = 0;
+      if (p.alive) { p.alive = false; p.left = true; const w = winCheck(r); if (w) { r.winner = w; end(r); return null; } if (ph === 'night' && alive(r).every(x => r.night.tapped.has(x.id))) endSoon(r); }
+      push(r); return null;
+    }
     r.players = r.players.filter(x => x !== p);
     if (p.isHost && r.mode === 'phone') {
       const next = r.players.find(x => !x.bot && x.conns > 0) || r.players.find(x => !x.bot);
@@ -319,8 +328,9 @@ function act(r, p, a) {
     if (r.players.every(x => x.seen)) endSoon(r);
   } else if (a.type === 'night' && ph === 'night' && p.alive) {
     const step = r.steps[r.step], t = P(r, a.target);
-    if (!t || !t.alive) return 'Pick a living player';
-    if (!isActor(r, p, step)) r.night.decoy[p.id] = t.id;
+    if (a.target === 'hold' && isActor(r, p, step) && step.key !== '__mafia' && c.abilityUse === 'once') { delete r.night.acts[p.id]; r.night.decoy[p.id] = 'hold'; }
+    else if (!t || !t.alive) return 'Pick a living player';
+    else if (!isActor(r, p, step)) r.night.decoy[p.id] = t.id;
     else if (step.key === '__mafia') {
       if (t.team === 'mafia') return 'Pick someone outside the Mafia';
       if (c.mafiaPick === 'shared') { r.night.shared = t.id; r.night.sharedBy = p.id; } else r.night.mafia[p.id] = t.id;
@@ -337,7 +347,7 @@ function act(r, p, a) {
     if (alive(r).every(x => r.decide[x.id])) endSoon(r);
   } else if (a.type === 'vote' && ph === 'vote' && p.alive) {
     if (a.target === 'skip') { if (!c.allowSkip) return 'Skipping is off in this game'; }
-    else if (!r.cands.includes(a.target) || a.target === p.id) return 'Pick another player';
+    else if (!r.cands.includes(a.target) || a.target === p.id || !(P(r, a.target) || {}).alive) return 'Pick another player';
     r.votes[p.id] = a.target;
     if (alive(r).every(x => r.votes[x.id])) endSoon(r);
   } else return 'Not now';
@@ -479,8 +489,8 @@ function phoneView(r, p) {
       me.myPick = r.cfg.mafiaPick === 'shared' ? r.night.shared : r.night.mafia[p.id];
       if (r.cfg.mafiaPick === 'shared') me.sharedBy = r.night.sharedBy ? P(r, r.night.sharedBy).name : null;
       else me.matePicks = Object.entries(r.night.mafia).filter(([id]) => id !== p.id).map(([id, t]) => ({ name: P(r, id).name, target: t }));
-    } else if (me.actor) { me.myPick = r.night.acts[p.id]; if (step.ability === 'protect' && r.cfg.abilityUse === 'every') me.blocked = r.lastSave[p.id] || null; }
-    else me.myPick = r.night.decoy[p.id] || null;
+    } else if (me.actor) { me.myPick = r.night.acts[p.id] || (r.night.decoy[p.id] === 'hold' ? 'hold' : null); if (step.ability === 'protect' && r.cfg.abilityUse === 'every') me.blocked = r.lastSave[p.id] || null; }
+    else me.myPick = r.night.decoy[p.id] !== 'hold' && r.night.decoy[p.id] || null;
     me.myStepLater = !me.actor && p.alive && d && d.ability !== 'none' && r.steps.some(s => s.key === p.role) && !(r.cfg.abilityUse === 'once' && p.used);
   }
   if (r.phase === 'decide') me.choice = r.decide[p.id] || null;
@@ -503,9 +513,9 @@ function push(r) {
 // Browser version of push(): each connection is { pid, send(view) }.
 function push(r) {
   r.touched = Date.now();
-  for (const c of r.conns) { const p = c.pid && P(r, c.pid); try { c.send(c.pid && !p ? { gone: true } : phoneView(r, p)); } catch (e) {} }
+  for (const c of r.conns) { const p = c.pid && P(r, c.pid); try { c.send(c.tv ? tvView(r) : c.pid && !p ? { gone: true } : phoneView(r, p)); } catch (e) {} }
   if (window.NFEngine.onPush) window.NFEngine.onPush(r);
 }
-window.NFEngine = { rooms, newRoom, act, host, phoneView, push, P, str, int, AVATARS, COLORS, newToken, BOTS,
+window.NFEngine = { rooms, newRoom, act, host, phoneView, tvView, push, P, str, int, AVATARS, COLORS, newToken, BOTS,
   go, runNext, reveal, startNight, nightStep, dawn, discussion, decide, decideEnd, vote, voteEnd, afterDay, end, spareAll, alive };
 })();

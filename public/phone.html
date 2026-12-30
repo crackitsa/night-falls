@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <title>Night Falls · Phone</title>
 <link rel="stylesheet" href="/style.css">
 <style>
-body{display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
-header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(8,15,26,.5)}
+body{display:flex;flex-direction:column;height:auto;min-height:100%;min-height:100dvh;user-select:none;-webkit-user-select:none}
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line);background:rgba(8,15,26,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .me{display:flex;align-items:center;gap:10px}
 .me .avw{width:40px}
 .logo{font:800 20px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em}.logo span{color:var(--gold)}
 #who{font-size:13px;color:var(--dim);font-weight:700}
 #clock{font:800 28px/1 "Barlow Condensed",sans-serif;color:var(--gold)}
-#tbar{height:3px;background:rgba(244,241,232,.08)}#tbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .25s linear}
+#tbar{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:rgba(244,241,232,.08)}#tbar i{display:block;height:100%;width:0;background:var(--gold);transition:width .25s linear}
 main{flex:1;padding:18px 16px 28px;display:flex;flex-direction:column;gap:14px;max-width:520px;width:100%;margin:0 auto}
 h1{font-size:44px}h2{font-size:32px}
 .k{font-weight:800;color:var(--gold);font-size:13px;letter-spacing:.04em}
-.card{border-radius:24px;border:1px dashed var(--line);min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:22px;background:var(--glass);touch-action:none;cursor:pointer;transition:background .2s,border-color .2s}
+.card{border-radius:24px;border:1px dashed var(--line);min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:22px;background:var(--glass);touch-action:pan-y;-webkit-touch-callout:none;cursor:pointer;transition:background .2s,border-color .2s}
 .card.open{border-style:solid;border-color:var(--gold);background:linear-gradient(160deg,rgba(215,179,90,.16),rgba(8,15,26,.4))}
 .card.open.mafia{border-color:var(--red);background:linear-gradient(160deg,rgba(200,70,60,.22),rgba(8,15,26,.4))}
 .card .r{font:800 60px/1 "Barlow Condensed",sans-serif}
@@ -54,8 +55,7 @@ h1{font-size:44px}h2{font-size:32px}
 </style>
 </head>
 <body>
-<header><div class="me" id="meh"><div><div class="logo">NIGHT <span>FALLS</span></div><div id="who"></div></div></div><div id="clock"></div></header>
-<div id="tbar"><i></i></div>
+<header><div class="me" id="meh"><div><div class="logo">NIGHT <span>FALLS</span></div><div id="who"></div></div></div><div id="clock"></div><div id="tbar"><i></i></div></header>
 <main id="m"><p class="dim">Connecting…</p></main>
 <div id="hb"></div>
 <script src="/avatars.js"></script>
@@ -166,9 +166,10 @@ function render(){
           const who=by(p.id);
           return `<button data-t="${esc(p.id)}" class="${me.myPick===p.id?'sel':''} ${kill?'kill':''}" ${bad?'disabled':''}>${avw(p)}<b>${esc(p.name)}${p.id===me.id?' (you)':''}</b><small>${bad?(kill?'your team':'saved last night'):who.length?'picked by '+who.map(esc).join(', '):''}</small></button>`;
         }).join('')}</div>
-        <p class="note">${kill&&c.mafiaPick==='votes'?'Each of you votes. Most votes wins; a split means nobody dies.':'You can change your pick until the timer ends.'}</p>`;
+        <p class="note">${kill&&c.mafiaPick==='votes'?'Each of you votes. Most votes wins; a split means nobody dies.':'You can change your pick until the timer ends.'}</p>
+        ${!kill&&c.abilityUse==='once'?`<button data-t="hold" class="${me.myPick==='hold'?'on':''}" style="width:100%">Not tonight: keep my power for later</button>`:''}`;
     } else {
-      h=`<div class="k">NIGHT ${S.day}</div><h2>The town sleeps</h2><p class="note">${me.myStepLater?'Your turn is coming. Meanwhile, ':''}Tap who you suspect so your phone looks busy like everyone else's.</p>
+      h=`<div class="k">NIGHT ${S.day}</div><h2>The town sleeps</h2><p class="note">Tap who you suspect so your phone looks busy like everyone else's.</p>
         <div class="picks">${living.filter(p=>p.id!==me.id).map(p=>`<button data-t="${esc(p.id)}" class="${me.myPick===p.id?'sel':''}">${avw(p)}<b>${esc(p.name)}</b><small>suspect</small></button>`).join('')}</div>`;
     }
   } else if(ph==='morning'){
@@ -195,7 +196,7 @@ function render(){
       <p class="note">${me.vote?`Your vote: <b>${esc(me.vote==='skip'?'Skip':(P(me.vote)||{}).name)}</b>. You can change it until the timer ends.`:'Pick one. You can’t vote for yourself.'}</p>`;
   } else if(ph==='voteResult'){
     const r=S.result;
-    h=`<div class="k">RESULT</div>${r.counts.map(x=>`<div class="box" style="display:flex;align-items:center;gap:10px">${avw(P(x.id),{},'width:36px')}<span style="flex:1">${esc(x.name)}</span><b class="gold-t" style="font-size:22px">${x.n}</b></div>`).join('')}
+    h=`<div class="k">RESULT</div>${r.counts.map(x=>`<div class="box" style="display:flex;align-items:center;gap:10px">${avw(P(x.id),{},'width:36px')}<span style="flex:1">${esc(x.name)}</span><b class="gold-t" style="font-size:22px">${x.n}</b></div>`).join('')}${r.skips?`<div class="box" style="display:flex;align-items:center;gap:10px"><span style="width:36px;text-align:center">⏭</span><span style="flex:1">Skip</span><b class="gold-t" style="font-size:22px">${r.skips}</b></div>`:''}
       <div class="mline">${r.outcome==='out'?`<span class="n">${esc(r.name)}</span> is out.`:r.outcome==='tie'?'Tie! Vote again.':r.outcome==='hosttie'?'Tie! The host decides.':esc(r.text)}</div>
       ${r.outcome==='out'&&(r.shown||r.team)?`<p class="gold-t">${esc(r.name)} ${esc(reveal(r))}.</p>`:''}`;
   } else if(ph==='hostTie'){
